@@ -35,6 +35,10 @@ export function makeRenderer(){
       let light=.735+.29*Math.max(-.26,-.47*norm.x+.5*norm.y+.72*norm.z)+.07*Math.max(0,norm.x)+.032*norm.z;
       vertices[j+3]=light;
       vertices[j+4]=Math.pow(Math.max(0,-.31*norm.x+.18*norm.y+.933*norm.z),gloss?68:23)*(gloss?82:9)+Math.pow(Math.max(0,.37*norm.x-.26*norm.y+.89*norm.z),110)*(gloss?49:3)
+      if(tex && !skin && gloss && mat.clearcoat){
+          const strip=Math.exp(-((norm.x+.255)**2/.00165+(norm.y-.12)**2/.072))
+          vertices[j+4]+=strip*93*Math.max(0,norm.z)
+      }
       if(tex){
           vertices[j+5]=at.uv.getX(i)*(tex.w-1);
           vertices[j+6]=at.uv.getY(i)*(tex.h-1);
