@@ -1,3 +1,4 @@
+import {mixer} from './mix.js';
 import {makeRenderer} from './cpu.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -50,9 +51,15 @@ function french(c,t=1){
 }
 function polish(s,an=false){
  let a=document.createElement('canvas');a.width=512;a.height=896;let c=a.getContext('2d');c.fillStyle=colors[s.col];c.fillRect(0,0,512,896)
- if(s.art===1)french(c)
- if(s.art===2){const grad=c.createLinearGradient(0,0,0,896);grad.addColorStop(.04,colors[s.col]);grad.addColorStop(.91,'#f9d1c7');c.fillStyle=grad;c.fillRect(0,0,512,896)}
- if(s.art===3){drawFlower(c,163,300,103,'#fff5db');drawFlower(c,382,532,74,'#fff4e8');drawFlower(c,185,680,45,'#ffdabf')}
+ if((!an||!demo)&&s.art===1)french(c)
+ if((!an||!demo)&&s.art===2){const grad=c.createLinearGradient(0,0,0,896);grad.addColorStop(.04,colors[s.col]);grad.addColorStop(.91,'#f9d1c7');c.fillStyle=grad;c.fillRect(0,0,512,896)}
+ if((!an||!demo)&&s.art===3){drawFlower(c,163,300,103,'#fff5db');drawFlower(c,382,532,74,'#fff4e8');drawFlower(c,185,680,45,'#ffdabf')}
+ if(!an||!demo){
+ if(s.finish===2){let g=c.createLinearGradient(0,0,512,240);['#26074933','#ffccfb55','#fff9dba0','#58c4ff49','#92369845'].forEach((v,i)=>g.addColorStop(i/4,v));c.fillStyle=g;c.fillRect(0,0,512,896)}
+ if(s.layer)c.drawImage(s.layer,0,0)
+ if(s.finish===3){let seed=231;const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
+ for(let k=0;k<3800;k++){c.fillStyle=['#fff2c394','#fffcfdbb','#41053047','#ffaff569'][k%4];c.beginPath();c.arc(rnd()*512,rnd()*896,rnd()**3*2.5+.45,0,7);c.fill()}}
+ }
  const tx=new T.CanvasTexture(a);tx.colorSpace=T.SRGBColorSpace;tx.flipY=false;
  if(an){canvas=a;ctx=c;texture=tx;tx.generateMipmaps=false;tx.minFilter=T.LinearFilter}
  return tx
@@ -61,7 +68,31 @@ function cap(p,s,an=false){
  let {v,f,uv,c}=shape(p,s.cap?s.j:2,s.cap?s.E:.6,s.cap),g=new T.BufferGeometry();
  g.setAttribute('position',new T.Float32BufferAttribute(v.flat(),3));g.scale(.001,.001,.001);g.setAttribute('uv',new T.Float32BufferAttribute(uv.flat(),2));g.setIndex(f.flat());g.computeVertexNormals();
  if(!s.cap)g.setAttribute('color',new T.Float32BufferAttribute(c.flat(),3))
- let mat=new T.MeshPhysicalMaterial({roughness:.265,clearcoat:.70,clearcoatRoughness:.15,envMapIntensity:1.08,vertexColors:!s.cap,map:s.cap?polish(s,an):null});
+ let mat=new T.MeshPhysicalMaterial({roughness:s.finish===1?.8:.22,clearcoat:s.finish===1?.03:.85,clearcoatRoughness:.12,envMapIntensity:1.08,vertexColors:!s.cap,map:s.cap?polish(s,an):null});
+ if(s.cap){
+  // Keep nail art on the face. The inner shell uses a single base-colour texel.
+  const image=mat.map.image
+  const base=image.getContext('2d')
+  base.fillStyle=colors[s.col];base.fillRect(0,0,5,5)
+  const index=g.index.array,half=v.length/2
+  // Duplicate the outer rim for the side wall so the pattern cannot stretch over the edge.
+  let attrs=g.attributes, verts=Array.from(attrs.position.array), normals=Array.from(attrs.normal.array), coords=Array.from(attrs.uv.array)
+  for(let k=half;k<v.length;k++){coords[2*k]=.004;coords[2*k+1]=.002}
+  const wall=new Map()
+  for(let i=0;i<index.length;i+=3){
+    if(index[i]<half&&index[i+1]>=half||index[i]<half&&index[i+2]>=half){
+      for(let n=i;n<i+3;n++){
+        let k=index[n];if(k>=half)continue
+        if(!wall.has(k)){
+          wall.set(k,verts.length/3)
+          verts.push(...verts.slice(k*3,k*3+3));normals.push(...normals.slice(k*3,k*3+3));coords.push(.004,.002)
+        }
+        index[n]=wall.get(k)
+      }
+    }
+  }
+  g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('normal',new T.Float32BufferAttribute(normals,3));g.setAttribute('uv',new T.Float32BufferAttribute(coords,2))
+ }
  const n=new T.Mesh(g,mat);addWire(n);return n;
 }
 function updateCap(h,i){
@@ -91,7 +122,7 @@ function note(t){$('loadernote').textContent=t;clearTimeout(timer);timer=setTime
 function size(){
  let w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
  let aspect=w/h;renderer.setSize(w,h,false);
- let d=(mode===0&&view!==4?Math.max(.226,.16/aspect):mode===2?.041:(mode===1?.038:.035))/zoom;
+ let d=(mode===0&&view!==4?Math.max(.226,.16/aspect):mode===2?.041:(mode===3?(getHand()?Math.max(.023,(getHand().spec[id].L+current().E)*.00149):.033):(mode===1?.038:.035)))/zoom;
  camera.left=-d*aspect/2;camera.right=-camera.left;camera.top=d*.5;camera.bottom=-camera.top;camera.updateProjectionMatrix();render=true
 }
 new ResizeObserver(size).observe(stage);
@@ -100,7 +131,7 @@ function aim(v=0,reset=true){
  let h=getHand();if(!h)return;detail(h,mode===2||(mode===0&&v===4));let p=h.spec[id],q=new T.Quaternion(),o=V(),r=side==='R'?1:-1;
  if(mode===0&&v!==4)o.set(-.010*r,.083,-.005);
  else{
-   if(mode!==1){q.fromArray(p.q);o.fromArray(p.o).multiplyScalar(.001)}
+   if((mode!==1&&mode!==3)){q.fromArray(p.q);o.fromArray(p.o).multiplyScalar(.001)}
    let ext=mode===2?(demo===0?3:0):current().cap?current().E:0;
    o.add(V(0,(p.L*.5+ext*.5)*.001,-.0017).applyQuaternion(q))
  }
@@ -110,18 +141,20 @@ function aim(v=0,reset=true){
 }
 function sync(){
  let a=current(),h=getHand();if(!h)return;
+ $('studio').hidden=mode!==3;$('style').hidden=mode===3||mode===2;$('mixBase').hidden=$('surface').hidden=!a.cap
+ on('surface',a.finish||0);if(mode===3)refreshTools()
  on('lr',side==='R'?0:1);on('modes',mode);on('wear',+a.cap);on('finishes',a.art);on('colors',a.col);on('shapes',a.j);
- $('lr').style.visibility=mode===1?'hidden':'visible';$('wire').classList.toggle('on',wire);$('wire').setAttribute('aria-pressed',wire);
- $('pose').hidden=mode!==0;$('style').hidden=mode===2;$('lesson').hidden=mode!==2;
+ $('lr').style.visibility=(mode===1||mode===3)?'hidden':'visible';$('wire').classList.toggle('on',wire);$('wire').setAttribute('aria-pressed',wire);
+ $('pose').hidden=mode!==0;$('lesson').hidden=mode!==2;
  $('config').hidden=$('paint').hidden=!a.cap;
  $('len').value=a.E;$('desc').textContent=forms[a.j];$('cname').textContent=labels[a.col];$('mm').textContent=a.E+' mm';
- $('title').textContent=['ネイルデザイン','爪の立体見本','施術デモ'][mode];
- let p=h.spec[id];$('note').textContent=mode===1?names[id]+'の自爪幅 '+p.W+' mm ・ 横断面の半径 '+p.R+' mm。ドラッグで裏側まで確認できます。':(all?'5本をまとめて変更します。指を選ぶと1本ずつ変えられます。':names[id]+'だけを変更します。爪をタップすると、その指に切り替わります。')+' ドラッグで回転、ピンチで拡大できます。';
+ $('title').textContent=['ネイルデザイン','爪の立体見本','施術デモ','自由施術'][mode];
+ let p=h.spec[id];$('note').textContent=(mode===1||mode===3)?names[id]+'の自爪幅 '+p.W+' mm ・ 横断面の半径 '+p.R+' mm。ドラッグで裏側まで確認できます。':(all?'5本をまとめて変更します。指を選ぶと1本ずつ変えられます。':names[id]+'だけを変更します。爪をタップすると、その指に切り替わります。')+' ドラッグで回転、ピンチで拡大できます。';
  let whole=mode===0;
  list('fingers',whole?['全指',...names]:names,k=>{all=whole&&k===0;if(!all)id=k-Number(whole);show(false)});
  on('fingers',whole?(all?0:id+1):id);
  $('pose').innerHTML=icon('hand')+(want?'指を伸ばす':'指を曲げる');$('pose').classList.toggle('on',!!want)
- list('viewbar',whole?['手の甲','手のひら','側面','先端','爪拡大']:['正面','側面','先端','裏側'],v=>{if(v===4&&(want||bend)){bend=want=0;h.mixer.setTime(0);sync()}aim(v)})
+ list('viewbar',whole?['手の甲','手のひら','側面','先端','爪拡大']:['正面','側面','先端','裏側'],v=>{if(mode===3){turn=v!==0;refreshTools()}if(v===4&&(want||bend)){bend=want=0;h.mixer.setTime(0);sync()}aim(v)})
  on('viewbar',view);render=true
 }
 function cleanDemo(){
@@ -129,11 +162,11 @@ function cleanDemo(){
 }
 function show(reset=true){
  let h=getHand();if(!h)return;
- cleanDemo();dispose(solo);solo=null;
- Object.values(hands).forEach(a=>{a.root.visible=(a===h&&mode!==1);a.caps.forEach(n=>{if(n)n.visible=true})});
- if(mode!==0){bend=want=0;h.mixer.setTime(0);all=false}
- if(mode===1){solo=cap(h.spec[id],current());space.add(solo)}
- if(mode===2)startLesson();
+ stroke=null;history=[];future=[];handle=null;turn=false;cleanDemo();dispose(solo);solo=null;
+ Object.values(hands).forEach(a=>{a.root.visible=(a===h&&(mode!==1&&mode!==3));a.caps.forEach(n=>{if(n)n.visible=true})});
+ if(mode===3&&!current().cap){current().cap=true;updateCap(h,id);note('付け爪に切り替えました')}if(mode!==0){bend=want=0;h.mixer.setTime(0);all=false}
+ if((mode===1||mode===3)){solo=cap(h.spec[id],current());space.add(solo)}
+ if(mode===3){makeTool();view=0;zoom=1}if(mode===2)startLesson();
  if(reset)view=0;sync();aim(view,reset);if(mode===2&&reset)pivot.rotation.set(.14,demo===0?-.62:-.28,.06);
 }
 let seq=0;
@@ -145,7 +178,7 @@ async function changeSide(s){
 function update(ch){
  const h=getHand();if(!h)return;
  for(let k=0;k<5;k++)if((all&&mode===0)||id===k){Object.assign(sel[side][k],ch);updateCap(h,k)}
- if(mode===1){dispose(solo);solo=cap(h.spec[id],current());space.add(solo);let r=pivot.quaternion.clone();aim(view,false);pivot.quaternion.copy(r)}
+ if((mode===1||mode===3)){dispose(solo);solo=cap(h.spec[id],current());space.add(solo);let r=pivot.quaternion.clone();aim(view,false);pivot.quaternion.copy(r)}
  sync()
 }
 click('modes',i=>{mode=i;show();document.querySelector('aside').scrollTop=0});
@@ -199,20 +232,125 @@ function applicator(type){
  function add(geo,color,y,metal=.08,x=1,z=1){
  let m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.28,metalness:metal}));
  m.position.y=y;m.scale.set(x,1,z);g.add(m);return m}
- if(type===3){
+ if(type>=4){
+  if(type===4){
+   add(new T.SphereGeometry(1.59,28,20),'#fadbb0',1.59,.01,1.14,1)
+   add(new T.CylinderGeometry(.93,.84,5,24),'#c6916e',4.86,.7)
+  }else if(type===5){
+   for(let n=-8;n<=8;n++){
+    const f=add(new T.CylinderGeometry(.12,.19,6,9),n%2?'#be8d4b':'#ffdda4',3.14,.26)
+    f.position.x=n*.18;f.rotation.z=n*.041
+   }
+  }else{
+    add(new T.CylinderGeometry(1.18,1.1,4,32),'#e3a3af',2.2,.01)
+    add(new T.SphereGeometry(1.1,28,14),'#e3a3af',.24,.01).scale.y=.22
+    add(new T.CylinderGeometry(1.2,1.17,3,24),'#d9af85',5.5,.75)
+  }
+  add(new T.CylinderGeometry(1.26,1.02,4.5,32),'#be8763',8.15,.8)
+ }else if(type===3){
   add(new T.SphereGeometry(.67,24,16),'#e8c290',.66,.62);
   add(new T.CylinderGeometry(1.1,.32,8,22),'#d9ad86',5,.77)
  }else{
-  let rad=type===2?.57:1.38;
-  let br=add(new T.CylinderGeometry(.74,rad,6.5,32),type===2?'#f9ece5':colors[current().col],3.28,.04,1.24,.34);
+  let rad=type===2?.14:1.38;
+  let br=add(new T.CylinderGeometry(type===2?.41:.74,rad,6.5,32),type===2?'#f9ece5':colors[current().col],3.28,.04,1.24,.34);
   g.userData.bristles=br;
   for(let i=-4;i<=4;i++){let fiber=add(new T.CylinderGeometry(.045,.03,5.7,6),type===2?'#ffe8db':'#572734',3.26,.03);fiber.position.x=i*rad*.19;fiber.position.z=.36;fiber.rotation.z=i*.014}
   add(new T.CylinderGeometry(1.24,1,4,24),'#e2b088',8.3,.78)
  }
- add(new T.CylinderGeometry(1.7,1.25,30,32),'#381d30',24.4,.1)
+ add(new T.CylinderGeometry(1.67,1.23,30,40),'#481c33',24.4,.2)
+ for(let i=0;i<5;i++)add(new T.CylinderGeometry(1.33,1.33,.105,32),'#e9be88',12+i*.38,.7)
+ for(let i=0;i<3;i++)add(new T.TorusGeometry(1.16,.075,8,30),'#c89254',8.1+i*.38,.65).rotation.x=Math.PI/2
+ add(new T.CylinderGeometry(1.47,1.43,1.85,40),'#bd8763',19,.64)
  add(new T.CylinderGeometry(1.4,1.39,.65,32),'#edc887',11.33,.73)
  return g
 }
+let ink='#fff0dc',tool=0,turn=false,stroke=null,handle=null,history=[],future=[]
+const widths=[125,15,56,115,84,73],toolNames=['平筆','細筆','ドット','ぼかし','ラメ','消しゴム']
+const mixNow=mixer(()=>[mode===3?ink:colors[current().col],getHand().spec[id],current()],value=>{
+ if(mode===3){ink=value;refreshTools();makeTool()}
+ else{if(!colors.includes(value)){colors.push(value);labels.push(value)}update({col:colors.indexOf(value)})}
+})
+$('ink').onclick=$('mixBase').onclick=mixNow
+click('surface',finish=>update({finish}))
+function refreshTools(){
+ $('ink').firstElementChild.style.background=ink
+ $('rotate').textContent=turn?'描く':'回転'
+ $('rotate').classList.toggle('on',turn)
+ $('wval').textContent=(+$('width').value*getHand().spec[id].W/512).toFixed(2)+'㎜'
+ $('fval').textContent=$('flow').value+'%'
+ $('undo').disabled=!history.length;$('redo').disabled=!future.length
+ on('tools',turn?-1:tool)
+}
+function makeTool(){
+ dispose(handle);handle=null
+ if(mode!==3)return
+ handle=applicator(tool===2?3:tool===1?2:tool>=3?tool+1:1)
+ if(handle.userData.bristles)handle.userData.bristles.material.color.set(tool===5?'#f8e4cd':ink)
+ handle.visible=false;handle.userData.moving=true;solo.add(handle)
+}
+list('tools',toolNames,k=>{tool=k;turn=false;$('width').value=widths[k];refreshTools();makeTool()})
+buttons('tools').forEach((b,k)=>{
+ let tips=['M9 36H21L23 52Q15 54 7 52Z','M11 36H19Q18 49 15 56Q12 49 11 36','M14 36H16V46H14Z M20 50A5 5 0 1 1 10 50A5 5 0 1 1 20 50','M10 36Q1 53 15 54Q29 53 20 36Z','M11 36L4 50Q15 55 26 50L19 36Z','M9 36H21V51Q15 56 9 51Z']
+ b.innerHTML='<svg viewBox="0 0 30 58"><defs><linearGradient id="metal'+k+'"><stop stop-color="#986043"/><stop offset=".4" stop-color="#fff1ce"/><stop offset="1" stop-color="#a05c3c"/></linearGradient></defs><rect x="10" y="1" width="10" height="30" rx="4" fill="#472034"/><path fill="'+['#8d4a39','#672538','#ba8862','#e8b499','#be974e','#e5a6b0'][k]+'" d="'+tips[k]+'"/><path fill="url(#metal'+k+')" d="M10 23H20L22 38H8Z"/></svg>'+toolNames[k]
+})
+$('width').oninput=$('flow').oninput=refreshTools
+$('rotate').onclick=()=>{turn=!turn;if(!turn)aim();refreshTools()}
+$('see').onclick=()=>buttons('modes')[0].click()
+function sheet(){
+ let a=document.createElement('canvas');a.width=512;a.height=896;return a
+}
+function saveState(){
+ history.push(current().layer);if(history.length>15)history.shift();future=[];refreshTools()
+}
+function commitLayer(layer){
+ current().layer=layer;updateCap(getHand(),id);dispose(solo);solo=cap(getHand().spec[id],current());space.add(solo);makeTool();refreshTools();render=true
+}
+$('undo').onclick=()=>{if(history.length){future.push(current().layer);commitLayer(history.pop())}}
+$('redo').onclick=()=>{if(future.length){history.push(current().layer);commitLayer(future.pop())}}
+$('clearArt').onclick=()=>{saveState();commitLayer(null)}
+$('coat').onclick=()=>{saveState();let a=sheet(),c=a.getContext('2d');if(current().layer)c.drawImage(current().layer,0,0);c.globalAlpha=$('flow').value/100;c.fillStyle=ink;c.fillRect(0,0,512,896);commitLayer(a)}
+function dab(c,x,y,r){
+ c.fillStyle=ink
+ if(tool===4){
+ for(let j=0;j<12;j++){let a=Math.random()*6.28,d=Math.random()**.5*r;c.fillStyle=j%4?ink:'#fff4c4';c.beginPath();c.arc(x+d*Math.cos(a),y+d*Math.sin(a),.6+Math.random()*3,0,7);c.fill()}return
+ }
+ if(tool===3){let g=c.createRadialGradient(x,y,0,x,y,r);g.addColorStop(0,ink+'45');g.addColorStop(1,ink+'00');c.fillStyle=g}
+ c.beginPath();c.ellipse(x,y,r,tool===0?r*.36:r,0,0,7);c.fill()
+}
+function trace(e){
+ const r=stage.getBoundingClientRect(),ray=new T.Raycaster()
+ camera.updateMatrixWorld();scene.updateMatrixWorld(true)
+ ray.setFromCamera(new T.Vector2((e.clientX-r.left)/r.width*2-1,1-(e.clientY-r.top)/r.height*2),camera)
+ let hit=ray.intersectObject(solo,false)[0]
+ if(!hit||hit.face.normal.z<=0){handle.visible=false;render=true;stroke.last=null;return}
+ let x=hit.uv.x*512,y=hit.uv.y*896,R=+$('width').value/2
+ if(tool===2&&stroke.mark)return
+ let [a,b]=stroke.last||[x,y],n=Math.max(1,Math.ceil(Math.hypot(x-a,y-b)/Math.max(1,R*(tool===4?.45:.16))))
+ for(let i=1;i<=n;i++)dab(stroke.c,a+(x-a)*i/n,b+(y-b)*i/n,R)
+ stroke.last=[x,y];stroke.mark=true
+ handle.visible=true;handle.position.copy(solo.worldToLocal(hit.point));handle.rotation.set(.86,0,-.86,'ZXY')
+ handle.scale.x=.001*Math.max(.28,Math.min(2,R/(tool===2?32:tool===1?17:75)))
+ const layer=stroke.layer.getContext('2d');layer.clearRect(0,0,512,896)
+ if(current().layer)layer.drawImage(current().layer,0,0)
+ layer.save();layer.globalAlpha=$('flow').value/100
+ if(tool===5)layer.globalCompositeOperation='destination-out'
+ layer.drawImage(stroke.c.canvas,0,0);layer.restore()
+ const tx=solo.material.map,cc=tx.image.getContext('2d');cc.drawImage(stroke.base,0,0);cc.drawImage(stroke.layer,0,0);tx.needsUpdate=true;render=true
+}
+function finishStroke(){
+ if(!stroke)return
+ if(stroke.mark){saveState();commitLayer(stroke.layer)}
+ stroke=null
+}
+stage.addEventListener('pointerdown',e=>{
+ if(mode!==3||turn||!solo)return
+ e.stopImmediatePropagation();if(stroke)return
+ stage.setPointerCapture(e.pointerId)
+ let base=polish({...current(),layer:null});stroke={id:e.pointerId,c:sheet().getContext('2d'),layer:sheet(),base:base.image};base.dispose();trace(e)
+},true)
+stage.addEventListener('pointermove',e=>{if(stroke?.id===e.pointerId)trace(e)},true)
+for(let ev of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(ev,e=>{if(stroke?.id===e.pointerId)finishStroke()},true)
+
 function controls(){
  $('play').innerHTML=icon(playing?'pause':clock>=1?'reset':'play');$('play').setAttribute('aria-label',playing?'一時停止':clock>=1?'もう一度再生':'再生')
 }
@@ -241,7 +379,9 @@ function step(){
     ctx.fillStyle=ink;
     for(let a=0;a<3;a++){
      let z=limit(t-a);let start=(1-(.028+.96*ease((z-.15)/.69)))*896;
-     if(z>.145)ctx.fillRect((fx[a]+1)*256-99,start-15,198,910-start)
+     if(z>.15){let cx=(fx[a]+1)*256,grad=ctx.createLinearGradient(cx-105,0,cx+105,0)
+ ;[0,.055,.19,.79,.945,1].forEach((d,i)=>grad.addColorStop(d,ink+['00','db','ff','ff','db','00'][i]))
+ ctx.fillStyle=grad;ctx.beginPath();ctx.roundRect(cx-105,start-24,210,950-start,24);ctx.fill()}
     }
     brush.userData.bristles.scale.x=1.05+.4*(1-lift/2.8);
    }else if(demo===2){

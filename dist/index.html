@@ -1,20 +1,38 @@
 <!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Nail Studio ｜ 手と爪の立体アトラス</title><link rel="stylesheet" href="style.css"><meta name="theme-color" content="#fcf9f8"></head>
 <body><header><div class="logo"><svg viewBox="0 0 38 38" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M18 32C7 30 3 20 5 12c9 2 13 8 13 20Zm2 0c11-2 15-12 13-20-9 2-13 8-13 20ZM13 16C13 10 16 5 19 3c3 2 6 7 6 13M19 11v15"/></svg>Nail Studio</div>
-<nav id="modes" aria-label="表示モード"><button class="on">手のモデル</button><button>爪のモデル</button><button>施術デモ</button></nav>
+<nav id="modes" aria-label="表示モード"><button class="on">手のモデル</button><button>爪のモデル</button><button>施術デモ</button><button>自由施術</button></nav>
 <div class="tools"><button id="openbook"><i data-icon="book"></i>図鑑</button><button id="reset" aria-label="初期状態に戻す"><i data-icon="reset"></i><span>リセット</span></button></div></header>
 <main><div id="stage"><div id="viewport"></div><div id="load"><span></span>モデルを準備中</div>
 <div id="float"><div id="lr" class="seg"><button class="on">右手</button><button>左手</button></div><button id="wire"><i data-icon="mesh"></i>メッシュ</button></div>
 <div id="zoom"><button id="zplus" aria-label="拡大">＋</button><button id="zminus" aria-label="縮小">−</button><button id="center" aria-label="視点を戻す"><i data-icon="fit"></i></button></div>
 <div id="viewbar" class="seg"></div><div id="loadernote"></div></div>
 <aside><div class="line"><h1 id="title">ネイルデザイン</h1><button id="pose"><i data-icon="hand"></i>指を曲げる</button></div><div id="fingers" class="seg"></div>
+<div id="studio" hidden>
+<div class="line"><button id="ink" class="primary"><span></span>筆の色を調整</button><button id="rotate">回転</button><button id="undo">戻す</button><button id="redo">進む</button></div>
+<div id="tools"></div>
+<div class="line"><label for="width">太さ</label><input type="range" min="3" max="175" id="width" value="82"><output id="wval"></output></div>
+<div class="line"><label for="flow">濃さ</label><input type="range" min="5" max="100" id="flow" value="86"><output id="fval"></output></div>
+<div class="line"><button id="coat">全面に塗る</button><button id="clearArt">手描きを消す</button><button id="see">手で見る</button></div>
+<p class="small">指で爪をなぞって描きます。別の色を重ねるときは筆の色を変更。回転中は描画を止めます。</p></div>
 <div id="style"><div id="wear" class="seg"><button>自爪</button><button class="on">付け爪</button></div>
-<section id="config"><div class="line"><h2>爪の形</h2><output id="desc"></output></div><div id="shapes"></div>
+<button id="mixBase" class="primary">ベースを調色 ・ 写真から色を選ぶ</button><section id="config"><div class="line"><h2>爪の形</h2><output id="desc"></output></div><div id="shapes"></div>
 <div class="line space"><label for="len">先端の長さ</label><input type="range" id="len" min="3" max="13" step="0.5" value="7"><output id="mm"></output></div></section>
 <section id="paint"><div class="line"><h2>カラー</h2><output id="cname"></output></div><div id="colors"></div>
-<div id="finishes" class="seg"><button>単色</button><button>フレンチ</button><button>グラデ</button><button>花柄</button></div></section><div id="note"></div></div>
+<div id="finishes" class="seg"><button>単色</button><button>フレンチ</button><button>グラデ</button><button>花柄</button></div></section><div class="seg" id="surface"><button>ツヤ</button><button>マット</button><button>パール</button><button>ラメ</button></div><div id="note"></div></div>
 <div id="lesson" hidden><div id="demos"></div>
 <div class="line"><h2 id="step"></h2><output id="time"></output></div><p id="hint"></p>
 <div class="playrow"><button id="play" aria-label="再生"></button><input type="range" min="0" max="1000" value="0" id="progress" aria-label="再生位置"><button id="restart" aria-label="最初から"><i data-icon="reset"></i></button></div>
 <div id="steps"></div><p class="small">模型上で動きを観察するデモです。接着剤や硬化器の使用条件、実際の除去方法は製品ごとに異なります。</p></div></aside></main>
+<dialog id="mix" aria-label="調色パレット">
+<div class="compare"><div class="line"><button id="cancelMix">閉じる</button><b>調色パレット</b><button class="primary" id="applyMix">色を決定</button></div>
+<div class="pair"><figure><canvas id="before" width="180" height="220"></canvas><figcaption>元の色 <code id="oldHex"></code></figcaption></figure>
+<figure><canvas id="after" width="180" height="220"></canvas><figcaption>新しい色 <code id="newHex"></code></figcaption></figure></div><div id="recipe"></div></div>
+<div class="mixbody">
+<div class="line"><label class="file">写真を選ぶ<input type="file" accept="image/*" id="photo" hidden></label><small id="photoMsg">写真は端末内で処理します</small><button id="removePhoto">消す</button></div>
+<canvas id="shot" hidden></canvas>
+<div class="line goal">目標<input type="color" id="target" aria-label="目標色"><input type="text" id="code" aria-label="色番号" maxlength="7" spellcheck="false"><button id="auto">自動配合</button><button id="exact"></button></div>
+<div class="line"><button id="pickA">色 A</button><input type="color" id="aMix" aria-label="色A"><input id="ratio" type="range" min="0" max="100" aria-label="色Bの割合"><input type="color" id="bMix" aria-label="色B"><button id="pickB">色 B</button></div>
+<p>色 A か B を選び、下のパレットで色を入れ替えます。</p><div id="tray"></div>
+<p>写真や色番号から近い2色と割合を自動で探します。画面上での混色のため、実物のジェルの発色とは異なります。</p></div></dialog>
 <dialog id="book"><div class="btop"><div class="line"><h1>ネイル図鑑</h1><button id="close" aria-label="閉じる">×</button></div><input id="search" type="search" placeholder="技法・形・道具を検索" aria-label="図鑑を検索"><div id="filters" class="seg"><button class="on">爪の形</button><button>技術・アート</button><button>器具・材料</button><button>安全</button></div></div><div id="items"></div></dialog>
 <script src="./studio.js"></script></body></html>
