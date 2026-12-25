@@ -1,0 +1,20 @@
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Nail Studio ｜ 手と爪の立体アトラス</title><link rel="stylesheet" href="style.css"><meta name="theme-color" content="#fcf9f8"></head>
+<body><header><div class="logo"><svg viewBox="0 0 38 38" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M18 32C7 30 3 20 5 12c9 2 13 8 13 20Zm2 0c11-2 15-12 13-20-9 2-13 8-13 20ZM13 16C13 10 16 5 19 3c3 2 6 7 6 13M19 11v15"/></svg>Nail Studio</div>
+<nav id="modes" aria-label="表示モード"><button class="on">手のモデル</button><button>爪のモデル</button><button>施術デモ</button></nav>
+<div class="tools"><button id="openbook"><i data-icon="book"></i>図鑑</button><button id="reset" aria-label="初期状態に戻す"><i data-icon="reset"></i><span>リセット</span></button></div></header>
+<main><div id="stage"><div id="viewport"></div><div id="load"><span></span>モデルを準備中</div>
+<div id="float"><div id="lr" class="seg"><button class="on">右手</button><button>左手</button></div><button id="wire"><i data-icon="mesh"></i>メッシュ</button></div>
+<div id="zoom"><button id="zplus" aria-label="拡大">＋</button><button id="zminus" aria-label="縮小">−</button><button id="center" aria-label="視点を戻す"><i data-icon="fit"></i></button></div>
+<div id="viewbar" class="seg"></div><div id="loadernote"></div></div>
+<aside><div class="line"><h1 id="title">ネイルデザイン</h1><button id="pose"><i data-icon="hand"></i>指を曲げる</button></div><div id="fingers" class="seg"></div>
+<div id="style"><div id="wear" class="seg"><button>自爪</button><button class="on">付け爪</button></div>
+<section id="config"><div class="line"><h2>爪の形</h2><output id="desc"></output></div><div id="shapes"></div>
+<div class="line space"><label for="len">先端の長さ</label><input type="range" id="len" min="3" max="13" step="0.5" value="7"><output id="mm"></output></div></section>
+<section id="paint"><div class="line"><h2>カラー</h2><output id="cname"></output></div><div id="colors"></div>
+<div id="finishes" class="seg"><button>単色</button><button>フレンチ</button><button>グラデ</button><button>花柄</button></div></section><div id="note"></div></div>
+<div id="lesson" hidden><div id="demos"></div>
+<div class="line"><h2 id="step"></h2><output id="time"></output></div><p id="hint"></p>
+<div class="playrow"><button id="play" aria-label="再生"></button><input type="range" min="0" max="1000" value="0" id="progress" aria-label="再生位置"><button id="restart" aria-label="最初から"><i data-icon="reset"></i></button></div>
+<div id="steps"></div><p class="small">模型上で動きを観察するデモです。接着剤や硬化器の使用条件、実際の除去方法は製品ごとに異なります。</p></div></aside></main>
+<dialog id="book"><div class="btop"><div class="line"><h1>ネイル図鑑</h1><button id="close" aria-label="閉じる">×</button></div><input id="search" type="search" placeholder="技法・形・道具を検索" aria-label="図鑑を検索"><div id="filters" class="seg"><button class="on">爪の形</button><button>技術・アート</button><button>器具・材料</button><button>安全</button></div></div><div id="items"></div></dialog>
+<script src="./studio.js"></script></body></html>
