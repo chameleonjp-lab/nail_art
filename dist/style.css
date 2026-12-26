@@ -398,3 +398,5 @@ aside details{padding:4px 0}aside details summary{font-size:.875rem;font-weight:
 main.full,main.full:has(#tabs[hidden]){display:grid;grid-template:minmax(0,1fr)/minmax(0,1fr)}main.full>:is(#tabs,aside){display:none}
 .workPhoto{position:absolute;top:8px;right:8px;min-height:40px;padding:5px 11px;font-size:.8rem;gap:4px;color:#7a2a49;background:#fffdfcee;box-shadow:0 2px 10px #4b1c3026}.workPhoto:hover{background:#fff}
 #shareShot{width:100%;margin-top:8px;border:1px solid #e6c6d0;color:#862e52}
+/* Until the photo is ready, keep its place without the broken picture mark. */
+#photograph:not([src]){opacity:0}

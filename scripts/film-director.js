@@ -117,9 +117,9 @@ const guide=[
  async()=>{caption(7,'「写す」でほかの指にも同じ絵を','写したい指を選びます');await tap('#openCopy');await tap(q('.copyQuick').children[0]);await tap('#copyGo',0);await until(()=>!$('copyDlg').open,'写す');await frame(26)},
  async()=>{caption(8,'「撮影」でポーズを選びます','「写真を保存」で画像として残せます');await tap('#openShoot',0);await photo();await photo(2);await photo(1);await photo(0)
   await reveal($('saveShot'));const r=$('saveShot').getBoundingClientRect();await glide(r.left+r.width/2,r.top+r.height/2);await frame(16);await tap('#endShoot')},
- async()=>{caption(9,'作品は自動で保存されます','トップの一覧から、続きを作ったり写真にしたりできます');await tap('#back');await until(()=>q('.work img'),'一覧');await reveal(q('.work'));
+ async()=>{caption(9,'作品は自動で保存されます','トップから、続き作りも写真もできます');await tap('#back');await until(()=>q('.work img'),'一覧');await reveal(q('.work'));
   const w=app.contentWindow,y=q('.work').getBoundingClientRect().bottom-700;for(let i=1;i<=10;i++){w.scrollTo(0,Math.max(0,y*ease(i/10)));await frame()}
-  await frame(30);await tap('.workPhoto',0);await photo();await finale('さあ、作ってみましょう','「作る」を押すと始まります',50)}
+  await frame(30);await tap('.workPhoto',0);await photo();await finale('さあ、作りましょう','「作る」を押すと始まります',50)}
 ]
 const daisy=async(u,v,r)=>{await tap(kid('inks',1),1);for(let k=0;k<5;k++){const a=k*Math.PI*2/5-1.57;await stroke([[u+r*Math.cos(a),v+r*.62*Math.sin(a)]],1)}await tap(kid('inks',3),1);await stroke([[u,v]],1)}
 const films={guide,technique:[

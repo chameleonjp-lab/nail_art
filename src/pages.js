@@ -119,7 +119,8 @@ export function pages({$,lib,studio}){
  // Only one film plays at a time.
  const films=[...document.querySelectorAll('video')]
  films.forEach(v=>{
-  v.onloadedmetadata=()=>{const t=Math.round(v.duration);$(v.id.replace('Film','Length')).textContent=Math.floor(t/60)+'分'+t%60+'秒'}
+  const length=()=>{const t=Math.round(v.duration),m=Math.floor(t/60);$(v.id.replace('Film','Length')).textContent=(m?m+'分':'')+t%60+'秒'}
+  if(v.readyState)length();else v.onloadedmetadata=length
   v.onplay=()=>{
    films.forEach(o=>{if(o!==v)o.pause()})
    // The film is tall and shows small text, so a phone gives it the whole screen.
