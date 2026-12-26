@@ -34,7 +34,7 @@ if(window===window.top){
    if(device==='touch')check(ring.style.left===dot.style.left&&ring.style.top===dot.style.top,'two aim points')
   }
   try{
-   buttons('modes')[3].click();buttons('tools')[1].click();$('width').value='.6'
+   openMode(3);buttons('tools')[1].click();$('width').value='.6'
    for(const front of [false,true]){
     if(front)$('facing').click()
     for(const hand of [0,1]){

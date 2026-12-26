@@ -75,7 +75,7 @@ if(window===window.top){
   try{
    for(let j=0;j<120&&!$('load').hidden;j++)await pause(100)
    check(!!getHand(),'手を読み込めない')
-   buttons('modes')[3].click()
+   openMode(3)
    for(const c of [20,21,22]){
     buttons('fingers')[c-19].click()
     $('chooseService').click()

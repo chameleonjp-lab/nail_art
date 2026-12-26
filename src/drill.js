@@ -197,7 +197,7 @@ export function drill(api){
   api.turn()?'正面に戻ると回転できます。':!a.on?'先端と速度を選び「回転開始」を押します。':'爪の上で移動した部分だけ薄くなります。先端・方向の変更は停止してから。')
  function display(){
   $('dToggle').hidden=!available()
-  $('dToggle').textContent=active?'電動マシンを閉じる':'電動マシン'
+  $('dToggle').lastElementChild.textContent=active?'マシンを置く':'電動マシン'
   $('dToggle').setAttribute('aria-expanded',active)
   $('dPanel').hidden=!active
   $('paintKit').classList.toggle('electric',active)

@@ -1,6 +1,6 @@
 <!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nail Studio 第9版｜実装計画と検証結果</title><style>
 body{font:16px/1.82 -apple-system,BlinkMacSystemFont,sans-serif;margin:auto;max-width:840px;background:#fcf8f6;color:#382d34;padding:24px 5vw 80px;overflow-wrap:anywhere}a{color:#91345c;text-underline-offset:4px}h1{font:600 1.48rem/1.55 serif;color:#60213c;margin:25px 0}h2{font-size:1.13rem;line-height:1.6;margin-top:28px}header{letter-spacing:.09em;color:#853552;font-weight:650;border-bottom:1px solid #dfc5ca;padding-bottom:16px}section{border-top:1px solid #dfc5ca;margin-top:28px;padding-top:10px}table{border-collapse:collapse;width:100%;font-size:.93rem}td,th{padding:10px;border:1px solid #ebd5da;text-align:left}th{background:#f3e3e8}details{border-top:1px solid #eddadd;padding:12px 0}summary{color:#782744;cursor:pointer;font-weight:600}nav{display:flex;gap:15px;flex-wrap:wrap}li{margin-bottom:10px}#qa{background:white;border:1px solid #ebd5da;border-radius:16px;padding:0 19px}strong{color:#782744} @media(max-width:600px){table,tbody,tr,td{display:block}thead{display:none}tr{margin-bottom:15px}td:first-child{background:#f4e5e9;font-weight:650}#qa{padding:0 12px}td{font-size:.95rem}td{border-bottom:0}td:last-child{border-bottom:1px solid #ebd5da}}</style><header>NAIL STUDIO　 /　09</header><p><a href="./">施術画面に戻る</a></p><nav><a href="#plan">実装計画</a><a href="#qa">検証結果</a><a href="#arts">44種の工程</a><a href="#research">調査資料</a></nav><div id="plan"><h1>Nail Studio 第9版　仕上がったネイルを撮影する</h1>
-<p>「手のモデル」か「自由施術」の「仕上がりを撮影」から、背景とポーズを選んで写真を保存できます。1本に描いた細い線や立体パーツを見るときは「一本に寄る」を選び、指を指定します。両手のデザインは右手と左手で別々に仕上げてください。</p>
+<p>「つくる」画面の右上にある「撮影」から、背景とポーズを選んで写真を保存できます。1本に描いた細い線や立体パーツを見るときは「一本に寄る」を選び、指を指定します。両手のデザインは右手と左手で別々に仕上げてください。</p>
 <h2>対応計画と確認方法</h2>
 <table>
 <thead>
@@ -103,6 +103,7 @@ OPI French Illusion は土台と先端の固定を分け、Magnet Ombre Effect �
 </details>
 </details>
 </div><section id="qa"><h1>第9版の検証結果</h1>
+<p>第10版では画面の並びと取り消しの範囲を変えました。爪の形状、材料、工程の判定は第9版と同じです。画面の操作は、18コース、アート44種、シール3種、電動マシン、ケアとオフ、撮影、タッチ入力を第9版と同じ手順で再実行し、すべて完了しました。形から撮影の入口までの新しい流れは tests/flow-preview.js で確認しています。確認はソフトウェア描画のChromiumで行い、実機のスマートフォンでは確認していません。</p>
 <p><strong>18コース全204工程と、アート44種の操作と撮影が完了しました。</strong> ここでいう完了は、用意した操作や形状の合格条件を満たしたことを指します。</p>
 <h2>通常の立体描画で確認したこと</h2>
 <p>アプリと同じThree.jsのWebGLRendererを使い、検査用の画面でWebGL 2をソフトウェア実行しました。画面と入力は模擬環境、描画はANGLEとMesa llvmpipeです。各工程で描画した三角形、画面の画素、描画エラーを確認しました。</p>

@@ -168,7 +168,7 @@ const traySteps=['cut','trim','slide','peel','soak']
 export function transfers(api){
  const panel=by('sealPanel'),table=by('sealTray'),advance=by('sealNext'),prompt=by('sealGuide')
  table.getContext("2d").setTransform(2,0,0,2,0,0)
- let state,base,pointer,frame,rest
+ let state,base,pointer,frame,rest,first,started=false
  function update(message){
   if(!state)return
   const {kind,phase}=state,placing=phase==='place',gel=kind==='gel'
@@ -196,6 +196,7 @@ export function transfers(api){
   advance.disabled=placing?!allow:phase!=='cure'
   by('sealAgain').textContent=phase==='done'?'もう1枚':'やり直す'
   by('studio').classList.toggle('sealInProgress',phase!=='done')
+  started=phase!=='done'&&phase!==first
  }
  function draw(s){
   if(!base||!api.solo())return
@@ -219,7 +220,7 @@ export function transfers(api){
  function close(){
   dropPointer()
   if(base){draw(null);base.width=0;base=null}
-  state=rest=null;panel.hidden=true
+  state=rest=null;started=false;panel.hidden=true
   by('studio').classList.remove('sealInProgress')
  }
  function open(){
@@ -231,7 +232,7 @@ export function transfers(api){
   const position=api.solo().geometry.attributes.position
   if(state.kind==='gel'&&position)rest=Float32Array.from({length:49*55},(_,i)=>position.getZ(i))
   base=copy(api.solo().material.map.image)
-  panel.hidden=false
+  panel.hidden=false;first=state.phase
   api.front();update()
  }
  by('sealType').onchange=by('sealAgain').onclick=()=>{if(state)open()}
@@ -304,5 +305,5 @@ export function transfers(api){
   state=trace(state,str.sheetPoints)
   draw(state);update()
  }
- return {open,close,touch,finish,active:()=>!!state,cancel:()=>draw(state)}
+ return {open,close,touch,finish,started:()=>started,active:()=>!!state,cancel:()=>draw(state)}
 }

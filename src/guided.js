@@ -56,9 +56,9 @@ export function controller(api){
  function idle(){
   cancelAnimationFrame(pending);pending=0;flash(null);pass=null
   $('practice').hidden=api.mode()!==3
-  $('coursePanel').hidden=true;$('chooseService').hidden=false
+  $('coursePanel').hidden=true
   $('studio').hidden=api.mode()!==3
-  for(const el of [$('clearArt'),$('coat'),$('file'),$('see'),$('scope'),$('tools'),$('ink'),$('paintKit').querySelector(':scope > .small')])el.hidden=false
+  for(const el of [$('clearArt'),$('coat'),$('file'),$('tools'),$('ink'),$('paintKit').querySelector(':scope > .small')])el.hidden=false
   $('practice').classList.remove('gesture')
   api.protectLayer(false)
  }
@@ -75,6 +75,7 @@ export function controller(api){
  function choose(){
   const reservation=[...sessions.entries()].find(([k,s])=>s.target===key())
   if(reservation){api.note(digitName(reservation[0])+'を先に仕上げてください');return}
+  if(sessions.has(key())){api.beginMode();return}
   const src=api.stored(key())
   pick(key(),(i,v,art,target)=>{
    create(i,v,art,target)
@@ -82,9 +83,8 @@ export function controller(api){
   },!!(src.cap||src.natural?.layer||src.natural?.parts?.length),k=>sessions.has(k)||[...sessions.values()].some(s=>s.target===k),(src.cap?src:src.natural)?.removal)
  }
  $('chooseService').onclick=choose
- $('fromDemo').onclick=()=>{if(sessions.has(key()))api.beginMode();else choose()}
  function abort(){
-  sessions.delete(key());redraw();api.note('開始前に戻しました')
+  sessions.delete(key());api.learn();api.note('開始前に戻しました')
  }
  function retry(){
   let s=session();s.draft=clone(s.start);s.form=s.startForm;initStep(s);redraw()
@@ -183,7 +183,7 @@ export function controller(api){
   $('practice').classList.toggle('gesture',showTools)
   $('coat').hidden=st.type!=='paint';$('file').hidden=st.type!=='file'
   $('tools').hidden=$('ink').hidden=st.type==='file'
-  $('clearArt').hidden=$('see').hidden=$('scope').hidden=true
+  $('clearArt').hidden=true
   $('paintKit').querySelector(':scope > .small').hidden=true
   $('courseName').textContent=digitName(key())+'　'+courses[s.c][0]+(s.c===7?(s.target?' 1/2':' 2/2'):'')
   $('courseProgress').max=s.steps.length;$('courseProgress').value=s.index+1
@@ -332,7 +332,7 @@ export function controller(api){
  function enter(){
   idle()
   let s=session(),st=job();if(!s)return
-  $('coursePanel').hidden=false;$('chooseService').hidden=true
+  $('coursePanel').hidden=false
   let u=s.u
 
   if(st.type==='file')api.tool(6)

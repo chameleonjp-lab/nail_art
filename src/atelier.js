@@ -4,7 +4,7 @@ import {optical,lighting,syncOptics} from './optics.js'
 import {arts} from './service.mjs'
 const $=k=>document.getElementById(k),val=k=>+$(k).value
 export function atelier(api){
- let timer,flash=false,token='',serial=0
+ let timer,flash=false,token='',serial=0,browse=false
  const lock=()=>api.job()?.type==='art', nail=api.work
  const id=()=>lock()?api.job().art:(nail().chosen??27)
  const run=()=>lock()?'course':nail().seq||0
@@ -22,9 +22,29 @@ export function atelier(api){
  $('strobe').onclick=()=>{flash=!flash;light()};$('lamp').oninput=light
  types.forEach((label,i)=>$('accent').add(new Option(label,i)))
  $('recipe').add(new Option('自由に素材を使う','0'))
- let group
+ // The shelf shows every technique as a finished nail. The picture is one sheet
+ // of 11 columns made by scripts/shelf.mjs from the same samples as the studio.
+ let group,row
+ const plain={色境界:'フレンチ・塗り分け',光:'光・きらめき',転写:'スタンプ',封入:'中に閉じ込める',複合:'組み合わせ'}
+ const card=(name,i)=>{
+  const b=document.createElement('button'),pic=document.createElement('i'),label=document.createElement('span')
+  if(i)pic.style.backgroundPosition=(i-1)%11*10+'% '+Math.floor((i-1)/11)*100/3+'%'
+  else pic.textContent='＋'
+  label.textContent=name;b.append(pic,label);b.dataset.art=i
+  b.onclick=()=>{
+   if(i===nail().chosen&&!state().done){browse=false;api.sync()}else choose(i)
+   document.querySelector('aside').scrollTop=0
+  }
+  return b
+ }
+ const free=card('自由に素材を使う',0);free.className='free';$('artShelf').append(free)
  arts.slice(1).forEach(([cat,name],i)=>{
-  if(!group||cat!==group.label){group=document.createElement('optgroup');group.label=cat;$('recipe').append(group)}
+  if(!group||cat!==group.label){
+   group=document.createElement('optgroup');group.label=cat;$('recipe').append(group)
+   const title=document.createElement('h2');title.textContent=plain[cat]||cat
+   row=document.createElement('div');$('artShelf').append(title,row)
+  }
+  row.append(card(name,i+1))
   group.append(new Option((i+1)+'　'+name,i+1))
  })
  for(let [k,v] of Object.entries(materials))$('mat').add(new Option(v,k))
@@ -41,6 +61,7 @@ export function atelier(api){
  }
  function refresh(){
   if(!api.active())return
+  browse&&=!lock();$('artShelf').hidden=!browse;$('artMain').hidden=browse;$('artList').hidden=lock()
   const {row,i,s,met,done,hint}=state(),k=[api.key(),id(),i,run()].join('/'),t=tool(),free=!id(),mag=t==='magnet'
   if(token!==k){
    token=k
@@ -75,7 +96,7 @@ export function atelier(api){
    $('aCount').textContent=done?'仕上がり':(i+1)+' / '+row.length+'　'+arts[id()][1]
    $('aTitle').textContent=done?'固定しました':s.title
    $('directions').textContent=done?(lock()?'次の工程に進めます':'回転して光を確認'):hint||(s.lines?'左の見本に沿って爪に描きます。':'右のボタンで実行')
-   $('aStep').textContent=done?'再練習':s.lines?'次へ':({cure:'硬化',coat:'塗布',base:'下地',lift:'剥がす',compare:'光を動かす',flashOn:'点灯',dust:'払う',peel:'剥がす',plate:'塗る',scrape:'かき取る',pick:'拾う',back:'彩色'})[t]
+   $('aStep').textContent=done?'もう一度':s.lines?'次へ':({cure:'硬化',coat:'塗布',base:'下地',lift:'剥がす',compare:'光を動かす',flashOn:'点灯',dust:'払う',peel:'剥がす',plate:'塗る',scrape:'かき取る',pick:'拾う',back:'彩色'})[t]
    $('aStep').disabled=!!(done&&lock()||!done&&s.lines&&!met)
   }
   msg(mag?'磁石を動かします。距離0では接触するため停止します。':free?'素材を選んで爪をなぞります。磁石は固める前の磁性ジェルにだけ反応します。':arts[id()][4])
@@ -87,10 +108,11 @@ export function atelier(api){
    const layer=operate(nail().layer,'lift')
    if(layer){api.save();api.commit(layer)}
   }
-  nail().chosen=v;nail().seq=(nail().seq||0)+1
+  browse=false;nail().chosen=v;nail().seq=(nail().seq||0)+1
   api.front();clearTimeout(timer);token='';api.sync()
  }
  $('recipe').onchange=()=>choose(val('recipe'))
+ $('artList').onclick=()=>{browse=true;api.front();api.sync();document.querySelector('aside').scrollTop=0}
  $('mat').onchange=()=>{api.front();api.sync()}
  for(const k of ['axis','gap','sprayGap','magShape','aColor'])$(k).oninput=refresh
  function store(a,parts,before){
@@ -192,8 +214,8 @@ export function atelier(api){
    timer=setTimeout(grow,135)
   }
  }
- return {refresh,paint,finish,tool,params,lock,
+ return {refresh,paint,finish,browsing:()=>browse&&!lock(),open(){browse=!lock()&&(nail().chosen==null||state().done)},tool,params,lock,
   capture:()=>({flash,angle:val('lamp')}),
   restore:l=>{if(l){flash=l.flash;$('lamp').value=l.angle;light()}},
-  completed:()=>!!state().done,drawable:()=>!id()||!state().done&&!!state().s?.lines}
+  completed:()=>!!state().done,drawable:()=>!(browse&&!lock())&&(!id()||!state().done&&!!state().s?.lines)}
 }

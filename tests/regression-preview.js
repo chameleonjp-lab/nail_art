@@ -26,7 +26,7 @@ if(window===window.top){
   try{
    $('mixBase').click();$('cancelMix').click()
    probe('調色後のアート一覧',$('recipe').options?.length===45,$('recipe').options?.length)
-   update({j:0,E:13});buttons('modes')[3].click()
+   update({j:0,E:13});openMode(3)
    $('file').click();$('width').value='2'
    const y=d=>d/(getHand().spec[id].L+13-.16)
    const shave=d=>draw([[.404,y(d)],[.596,y(d)]])
@@ -37,7 +37,7 @@ if(window===window.top){
    $('undo').click();probe('削りを取り消す',!work().file)
    $('facing').click();shave(.14);probe('対面でも削る',!!work().file?.some(Boolean));$('undo').click()
    $('facing').click()
-   buttons('studioMode')[2].click();$('recipe').value='0';$('recipe').onchange();$('mat').value='brush';$('mat').onchange()
+   openTab(3);$('recipe').value='0';$('recipe').onchange();$('mat').value='brush';$('mat').onchange()
    $('width').value='.6'
    draw([[.15,.22],[.35,.22],[],[.65,.72],[.85,.72]])
    const h=(u,v)=>work().layer?.heightMap?.[Math.floor(v*448)*256+Math.floor(u*256)]
@@ -57,7 +57,7 @@ if(window===window.top){
    $('aStep').click()
    probe('再練習で下地を復元',work().layer===before&&!desk.completed())
    $('undo').click()
-   probe('再練習を取り消す',work().layer===finished&&desk.completed()&&$('aStep').textContent==='再練習')
+   probe('再練習を取り消す',work().layer===finished&&desk.completed()&&$('aStep').textContent==='もう一度')
    $('redo').click()
    probe('再練習をやり直す',work().layer===before&&!desk.completed())
    $('aStep').click()

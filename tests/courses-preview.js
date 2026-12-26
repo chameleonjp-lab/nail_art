@@ -239,7 +239,7 @@ if(window===window.top){
   try{
    for(let n=0;n<100&&!$('load').hidden;n++)await pause(100)
    check(!!getHand()&&routes.length===18,'手の読み込みかコース一覧')
-   buttons('modes')[3].click()
+   openMode(3)
    for(const c of list){
     try{
      const finger=({3:1,4:4,5:3,6:2,7:1,8:0,9:1,10:1,11:2,12:3,13:2,14:3,15:1,16:0,17:4,20:1,21:2,22:3})[c]

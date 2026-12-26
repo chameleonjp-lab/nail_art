@@ -24,7 +24,7 @@ async function runPreview(first,last){
  const prior=console.error;console.error=(...v)=>{errors.push(v.join(' ').slice(0,200));prior(...v)}
  document.body.append(board)
  const tick=()=>new Promise(r=>requestAnimationFrame(r))
- $('quickArt').click()
+ openTab(3)
  const rect=stage.getBoundingClientRect()
  function point(x,y){
   scene.updateMatrixWorld(true);camera.updateMatrixWorld()
@@ -132,18 +132,18 @@ async function runPreview(first,last){
     report.textContent+='撮影 '+width+'x'+height+' 横幅超過 '+over.length+'件\n'
    }
    doc.getElementById('endShoot').click()
-   const shortcuts=doc.getElementById('quickPractice').children
-   for(const [label,n] of [['電動',1],['シール',2],['アート',-1]]){
-   if(n<0){doc.getElementById('quickArt').click();doc.getElementById('aStep').click()}
-   else shortcuts[n].click()
+   const tabs=doc.getElementById('tabs').children
+   for(const [label,n] of [['形',0],['色',1],['電動',2],['アート一覧',3],['アート',3],['シール',4],['パーツ',5]]){
+   tabs[n].click()
+   if(label==='電動')doc.getElementById('dToggle').click()
+   if(label==='アート'){doc.querySelector('#artShelf [data-art="27"]').click();doc.getElementById('aStep').click()}
 
    for(let [width,height] of [[320,568],[390,844],[430,932],[402,874]]){
     frame.style.width=width+'px';frame.style.height=height+'px'
     await new Promise(r=>setTimeout(r,300))
-    const over=[...doc.querySelectorAll('header,aside,#artPanel,#artGuide,#studioMode,main,#dPanel,#sealPanel,#sealGuide,#sealPanel .line,#dPanel .line')].filter(el=>el.scrollWidth>el.clientWidth+1)
+    const over=[...doc.querySelectorAll('header,aside,#artPanel,#artGuide,#artShelf,#tabs,#fingers,#float,#viewbar,#toolbox,#jewels,#config,#paint,main,#dPanel,#sealPanel,#sealGuide,#sealPanel .line,#dPanel .line')].filter(el=>el.scrollWidth>el.clientWidth+1)
     report.textContent+=label+' '+width+'x'+height+' 横幅超過 '+over.map(n=>n.id||n.tagName).join(',')+' '+over.length+'件\n'
    }
-   doc.querySelector('#modes button').click()
    }
   }
  }
