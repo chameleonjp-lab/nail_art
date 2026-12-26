@@ -61,7 +61,8 @@ if(renderer.isWebGLRenderer){const env=new T.PMREMGenerator(renderer),room=new R
 let pivot=new T.Group(),space=new T.Group(),framing=new T.Group();scene.add(framing);framing.add(pivot);pivot.add(space);
 const loader=new GLTFLoader(),cache={};
 async function load(s){
- if(!cache[s])cache[s]=Promise.all([loader.loadAsync('./Salon_'+s+'.glb'),fetch('./'+s+'.json').then(r=>r.json())]).then(([model,spec])=>{
+ // The hand and its fitting data belong together: never mix one from an old cache.
+ if(!cache[s])cache[s]=Promise.all([loader.loadAsync('./Salon_'+s+'.glb?v=11'),fetch('./'+s+'.json?v=11').then(r=>r.json())]).then(([model,spec])=>{
  let root=model.scene,skin=root.getObjectByName(s+'_Skin'),nails=spec.map(p=>root.getObjectByName(s+'_Nail_'+p.name));
  let mixer=new T.AnimationMixer(root),act=mixer.clipAction(model.animations[0]);act.play();
  skin.material.roughness=.71;skin.material.color.setRGB(1,.94,.95);skin.material.envMapIntensity=.37;

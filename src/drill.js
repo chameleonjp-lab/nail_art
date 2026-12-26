@@ -100,6 +100,9 @@ const pose={
  21:[-29,0,0],22:[-53,0,0],23:[-36,0,0],
  25:[-34,0,0],26:[-56,0,0],27:[-40,0,0]
 }
+// The end of the supporting thumb gives way sideways while it presses. The pads
+// above are measured with it, starting from the straight thumb of Salon_R.
+const pressed=new T.Quaternion(-.00242,.01155,.11622,.99315)
 // Bake a second pose of the existing 28-joint hand once, never modifying the
 // customer's mesh or animation. Capture only the natural nails, no artwork.
 export function supportHand(hand,cpu=false){
@@ -114,7 +117,11 @@ export function supportHand(hand,cpu=false){
   matrices[i]=(parent<0?root:matrices[parent]).clone().multiply(M().makeTranslation(-tr.x,tr.y,tr.z))
   if(pose[i])matrices[i].multiply(rotation(...pose[i]))
  })
- const bind=matrices.map((m,i)=>m.clone().multiply(mirror).multiply(boneInverses[i]))
+ const bind=matrices.map((m,i)=>{
+  const b=m.clone().multiply(mirror)
+  if(i===11)b.multiply(M().makeRotationFromQuaternion(pressed))
+  return b.multiply(boneInverses[i])
+ })
  function insert(geometry,material){
   const mesh=new T.Mesh(geometry,material)
   const plain=geometry.index,rev=plain.clone()

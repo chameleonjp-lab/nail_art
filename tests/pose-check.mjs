@@ -73,6 +73,15 @@ const stats={poses:0,frames:0,nailPairs:0,pairedFrames:0,minFrameFraction:1,minH
 assert.equal(forms.length,20)
 assert.equal(styles.length,7)
 const hands=await Promise.all(['L','R'].map(hand))
+// The end of the thumb continues its bone: no sideways lean, no backward bend.
+for(const h of hands){
+ const bones=h.photo.skin.skeleton.bones,k=h.spec[0].k,at=i=>bones[i].getWorldPosition(new Vector3())
+ h.photo.model.updateMatrixWorld(true)
+ const e=h.photo.nails[0].matrixWorld.elements,along=at(k).sub(at(k-1)).normalize()
+ const on=i=>along.dot(new Vector3(...e.slice(i,i+3)).normalize())
+ const lean=Math.atan2(on(0),on(4))*180/Math.PI,bend=Math.atan2(on(8),on(4))*180/Math.PI
+ assert(Math.abs(lean)<2&&bend>2&&bend<12,'Thumb '+[h.side,lean,bend])
+}
 const prior=globalThis.document
 globalThis.document={createElement:()=>({getContext:()=>({})})}
 try{

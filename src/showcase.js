@@ -46,15 +46,17 @@ export function compose(h,designs,style,id,rotation=0){
   [5,9,11,14],[60,66,71,78],[8,11,13,18],[20,27,34,41],[9,12,17,21],[11,14,18,23],[8,11,13,18]
  ][style]
  const spread=[[-3,-1,1,4],[1,0,1,3],[8,2,-3,-9],[5,0,-4,-8],[6,1,-4,-9],[-2,-1,1,3],[7,2,-3,-8]][style]
+ // The thumb faces another way than the fingers, so it bends about its own nail.
+ const hinge=point().set(1,0,0).applyQuaternion(new T.Quaternion(...h.spec[0].q))
  for(let j=0;j<5;j++){
   const joint=h.spec[j].k
   const bones=skin.skeleton.bones
   for(let d=0;d<3;d++){
    const b=bones[joint-2+d],a=(j===0?(deep?21:6):angles[j-1])*rad*curl
    b.quaternion.identity()
-   if(!d)b.rotateZ((j===0?(style===5?9:style===2||style===6?4:style===1?1:style===0?3:-5):spread[j-1])*sign*rad)
+   if(!d)b.rotateZ((j===0?[-3,0,4,0,0,9,2][style]:spread[j-1])*sign*rad)
    b.rotateX(-a*[.27,.47,.26][d])
-   if(j===0)b.rotateY(a*(deep?.28:-.5)*sign)
+   if(j===0){b.rotateY(a*(deep?.28:-.5)*sign);if(d)b.rotateOnAxis(hinge,-[0,5,9][d]*rad)}
   }
  }
  const rot=[[16,-5,29],[42*curl+8,12,-16],[21,6,-19],[37,-46,34],[0,0,18],[19,-7,sign===1?17:163],[17,-4,sign===1?-14:194]][style]

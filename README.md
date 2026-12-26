@@ -133,6 +133,7 @@ Node.js 24 で `node tests/service.mjs` と `node tests/verify.mjs` を実行し
 - 指と爪の画面の左下にある「閉じる」「道具」で、下の道具欄を開閉できます。
 - 撮影のポーズに「10本すべて見せる」を加えて7種にしました。作品一覧の「写真」からも、同じ画面でポーズを選んで画像を保存できます。
 - ヤスリは、爪の外まで払っても先端に触れていれば削れるようにしました。以前は爪の面を外れた瞬間に止まり、角がとがって残りました。
+- 親指の先が外へ折れていた手のモデルを直しました。最後の関節の横の傾きを右手10度・左手5度から0度にし、爪がほかの指と同じように少し前へ倒れる向きにそろえています。直し方は scripts/thumb.mjs に残してあります。撮影ポーズでも、親指は爪の面に沿って軽く曲がります。
 - お手本6種の画像 dist/samples.webp は `node scripts/samples.mjs`、動画 dist/guide.mp4 と dist/technique.mp4 は `node scripts/film.mjs guide` と `node scripts/film.mjs technique` で作り直します。どちらも先頭に `NODE_PATH=$(npm root -g)` を付けます。動画には ffmpeg と、`npm install --no-save @fontsource-variable/noto-sans-jp` で入る字幕用の書体も必要です。動画は実際の画面を台本どおりに操作して撮影しているので、画面を変えたら撮り直してください。
 
 `bash scripts/verify.sh` は18組を実行します。画面検査は、コース・ケアとオフ・立体造形・シールを `#learn/practice`、それ以外を `#make/qa` で開いて実行します。
