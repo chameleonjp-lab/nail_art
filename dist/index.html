@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Nail Studio ｜ オリジナルネイルを作る</title><link rel="stylesheet" href="style.css?v=11"><meta name="theme-color" content="#fcf9f8"></head>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Nail Studio ｜ オリジナルネイルを作る</title><link rel="stylesheet" href="style.css?v=12"><meta name="theme-color" content="#fcf9f8"></head>
 <body><header><div class="logo"><svg viewBox="0 0 38 38" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M18 32C7 30 3 20 5 12c9 2 13 8 13 20Zm2 0c11-2 15-12 13-20-9 2-13 8-13 20ZM13 16C13 10 16 5 19 3c3 2 6 7 6 13M19 11v15"/></svg><span>Nail Studio</span></div>
 <button id="back"><i data-icon="back"></i><span>トップ</span></button><h1 id="place"></h1><button id="workTitle" aria-haspopup="dialog" aria-label="作品の名前を変える"><b id="workName"></b><small id="saved"></small></button>
 <div class="tools"><button id="moreToggle" aria-label="その他のメニュー" aria-expanded="false" aria-controls="more"><i data-icon="more"></i></button><div id="more"><button id="helpOpen" aria-haspopup="dialog"><i data-icon="help"></i>使い方</button><button id="reset"><i data-icon="reset"></i>最初に戻す</button></div><button id="openShoot" class="primary" aria-haspopup="dialog" aria-label="仕上がりを撮影"><i data-icon="camera"></i>撮影</button></div></header>
@@ -11,15 +11,16 @@
 <div id="worksList" class="cards"></div><p id="worksNote" class="small" hidden></p>
 </section>
 <section id="learn" class="page">
-<h2>動画で見る</h2>
-<div class="films"><figure><video id="guideFilm" controls preload="metadata" poster="guide.webp?v=11" src="guide.mp4?v=11" aria-label="使い方の動画"></video><figcaption><b>使い方</b><span id="guideLength"></span><p>形を選ぶところから、写真に残すところまでを順番に見られます。</p></figcaption></figure>
-<figure><video id="techniqueFilm" controls preload="metadata" poster="technique.webp?v=11" src="technique.mp4?v=11" aria-label="テクニックの動画"></video><figcaption><b>テクニック</b><span id="techniqueLength"></span><p>10本の爪を、ぼかし・磁石・立体パーツ・シールなど、1本ずつ別の技で仕上げます。</p></figcaption></figure></div>
-<h2>使い方</h2>
+<nav id="learnNav" aria-label="学ぶの中身"><button data-to="learnFilms">動画</button><button data-to="learnHelp">使い方</button><button data-to="learnSamples">お手本</button><button data-to="learnMore">練習・図鑑</button></nav>
+<h2 id="learnFilms">動画で見る</h2>
+<div class="films"><figure><div class="film"><video id="guideFilm" playsinline preload="metadata" poster="guide.webp?v=12" src="guide.mp4?v=12" aria-label="使い方の動画"></video><button class="filmPlay" aria-label="使い方の動画を再生"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button></div><figcaption><b>使い方</b><span id="guideLength"></span><p>形を選ぶところから、写真に残すところまでを順番に見られます。</p></figcaption></figure>
+<figure><div class="film"><video id="techniqueFilm" playsinline preload="metadata" poster="technique.webp?v=12" src="technique.mp4?v=12" aria-label="テクニックの動画"></video><button class="filmPlay" aria-label="テクニックの動画を再生"><svg viewBox="0 0 24 24" width="30" height="30" fill="currentColor"><path d="M8 5v14l11-7z"/></svg></button></div><figcaption><b>テクニック</b><span id="techniqueLength"></span><p>10本の爪を、ぼかし・磁石・立体パーツ・シールなど、1本ずつ別の技で仕上げます。</p></figcaption></figure></div>
+<h2 id="learnHelp">使い方</h2>
 <button id="startCoach" class="primary wide"><b>さわりながら覚える</b><span>案内に沿って、1つ目の作品を作ります</span></button>
 <div id="helpList" class="help"></div>
-<h2>お手本デザイン</h2><p class="pageText">気に入ったものを開くと、作り方を見たり、そのまま手直ししたりできます。</p>
+<h2 id="learnSamples">お手本デザイン</h2><p class="pageText">気に入ったものを開くと、作り方を見たり、そのまま手直ししたりできます。</p>
 <div id="sampleList" class="cards"></div>
-<h2>もっと詳しく</h2>
+<h2 id="learnMore">もっと詳しく</h2>
 <div class="learn"><button id="goDemo"><b>お手本の動きを見る</b><span>チップ装着・ワンカラー・フレンチ・フラワー</span></button><button id="goPractice"><b>施術コースで練習する</b><span>練習用の手で、工程を順番に進めます</span></button><button id="openbook"><b>図鑑で調べる</b><span>形・技術・道具・安全</span></button></div>
 </section>
 <main><div id="stage"><div id="viewport"></div><div id="touchPoint" aria-hidden="true" hidden></div><div id="partFocus" aria-hidden="true" hidden></div><div id="footprint" aria-hidden="true" hidden></div><div id="load"><span></span>モデルを準備中</div>
@@ -28,6 +29,7 @@
 <div id="handling" class="pill" role="group" aria-label="ドラッグの働き"><button id="work"><i data-icon="brush"></i><span></span></button><button id="rotate"><i data-icon="turn"></i>回す</button></div>
 <button id="panelToggle" class="pill" aria-controls="tabs panel"></button>
 <div id="zoom" class="pill"><button id="zplus" aria-label="拡大">＋</button><button id="zminus" aria-label="縮小">−</button><button id="center" aria-label="視点を戻す"><i data-icon="fit"></i></button></div>
+<div id="partBar" class="pill" hidden><b id="jTitle"></b><button id="jCopy">複製</button><button id="jRemove">外す</button></div>
 <div id="hud"><span id="contactStatus" role="status"></span><span id="film" hidden></span></div>
 <div id="viewbar" class="seg" aria-label="見る向き"></div><div id="loadernote" role="status"></div></div>
 <nav id="tabs" aria-label="デザインの道具"><button><i data-icon="shape"></i>形</button><button><i data-icon="bottle"></i>色</button><button><i data-icon="brush"></i>描く</button><button><i data-icon="spark"></i>アート</button><button><i data-icon="sticker"></i>シール</button><button><i data-icon="gem"></i>パーツ</button></nav>
@@ -44,7 +46,9 @@
 </div></div>
 <div id="studio" hidden>
 <div id="sealPanel" hidden>
-<div class="line">
+<div id="sealWay" class="seg" aria-label="貼り方"><button>すぐ貼る</button><button>手順どおりに貼る</button></div>
+<div id="sealCards" class="row" aria-label="シールを選ぶ"></div><p id="sealSay">柄を選んで、貼りたい所を爪の上で押します。</p>
+<div class="line" id="sealPick">
 <select id="sealType" aria-label="シールの種類"><option value="water">水転写</option><option value="sticker">粘着式</option><option value="gel">半硬化ジェル</option></select>
 <select id="sealMotif" aria-label="柄を選ぶ"><option>花</option><option>葉</option><option>月</option></select>
 <button id="sealAgain">やり直す</button>
@@ -56,11 +60,12 @@
 <p class="small">時間と厚みは練習用です。固定前に指や道具を切り替えると、貼る前の状態に戻ります。</p>
 </div>
 <div id="artPanel" hidden>
-<div id="artShelf"></div>
+<div id="artKinds" class="row" aria-label="アートの種類"></div><div id="artShelf" class="row"></div>
 <div id="artMain">
-<div class="artTop"><button id="artList">一覧</button><select id="recipe" aria-label="アートを選択"></select><button id="sample">見本を試す</button></div>
 <div id="artGuide"><canvas id="artTrace" width="112" height="196" aria-label="筆の通り道"></canvas>
-<div><span id="aCount"></span><b id="aTitle"></b><div id="directions"></div></div><button id="aStep" class="primary"></button></div>
+<div><span id="aCount"></span><b id="aTitle"></b><div id="directions"></div></div><div id="aActs"><button id="aCopy" class="primary" hidden>ほかの指に写す</button><button id="aStep" class="primary"></button></div></div>
+<small id="aStatus" role="status"></small>
+<div class="artTop"><button id="artList">一覧</button><select id="recipe" aria-label="アートを選択"></select><button id="sample">見本を試す</button></div>
 <div class="artTop"><select id="mat" aria-label="素材・道具"></select><label>色<input type="color" id="aColor" value="#ffdcb2"></label><label>副色<input id="aSecond" type="color" value="#813466"></label></div>
 <label id="dualRow"><input type="checkbox" id="dualMag"> 色と副色で縦ぼかしを作る</label><div class="artTop" id="magTools"><select id="magShape" aria-label="磁石の形"><option value="bar">棒磁石</option><option value="round">丸磁石</option><option value="horseshoe">馬蹄形</option></select><button id="reflow">粒子を戻す</button></div>
 <div class="line" id="accentRow" hidden><label for="accent">主役の飾り</label><select id="accent"></select></div><div class="line" id="patternRow"><label for="pattern">図柄</label><select id="pattern"><option>花</option><option>蝶</option><option>結晶</option></select></div>
@@ -68,52 +73,51 @@
 <div class="line" id="airGap"><label for="sprayGap">吹付距離</label><input type="range" id="sprayGap" min="10" max="100" step="1" value="50"><output id="sprayGapVal"></output></div>
 <div class="line" id="orient"><label for="axis">向き</label><input type="range" id="axis" min="-180" max="180" step="1" value="-28"><output id="axisVal"></output></div>
 <div class="artTop" id="freeActions"><button id="magAll">全面に磁性ジェル</button><button id="unmask">型を外す</button><button id="setGel" class="primary">硬化</button></div>
-<div class="line"><label for="lamp">光の向き</label><input type="range" id="lamp" min="-180" max="180" value="0"><button id="strobe" aria-pressed="false">撮影光</button></div>
-<small id="aStatus" role="status"></small></div></div>
+<div class="line"><label for="lamp">光の向き</label><input type="range" id="lamp" min="-180" max="180" value="0"><button id="strobe" aria-pressed="false">撮影光</button></div></div></div>
 <div id="jewels" hidden>
-<div class="line"><b id="jTitle"></b><button id="jNew">新しく置く</button><button id="jRemove">外す</button></div>
-<div id="jTypes"></div>
-<div id="jPalette"></div>
+<div id="jTypes" class="row"></div>
+<div id="jPalette" class="row"></div>
 <div class="line"><label for="jSize">サイズ</label><input id="jSize" type="range" min=".5" max="7" step=".1" value="2"><output id="jSizeOut"></output></div>
 <div class="line"><label for="jAngle">回転</label><input id="jAngle" type="range" min="-180" max="180" step="5" value="0"><output id="jAngleOut"></output></div>
-<div class="line"><button id="jPrevious">前のパーツ</button><button id="jNext">次のパーツ</button><button id="jCopy">複製</button></div>
-<p>爪をタップすると置けます。置いたパーツは、ドラッグで動かせます。</p>
+<div class="line"><button id="jPrevious">前のパーツ</button><button id="jNext">次のパーツ</button><button id="jNew">選択を外す</button></div>
+<p>種類を選んで爪を押すと置けます。置いたパーツは、押したまま動かせます。色・サイズ・回転は、選んでいるパーツに効きます。</p>
 </div>
 <div id="paintKit">
-<div id="inkRow"><div id="inks" aria-label="筆の色"></div><button id="ink"><span></span>色を混ぜる</button></div>
-<div id="toolbox"><div id="tools"></div><button id="file"><i></i>ヤスリ</button><button id="dToggle" aria-controls="dPanel" aria-expanded="false" hidden><i></i><span>電動マシン</span></button></div>
+<div id="inkRow"><div id="inks" aria-label="筆の色"></div><button id="ink"><span></span>色を作る</button></div>
+<div id="toolbox" class="row"><div id="tools"></div><button id="file"><i></i>ヤスリ</button><button id="dToggle" aria-controls="dPanel" aria-expanded="false" hidden><i></i><span>電動マシン</span></button></div>
 <div id="dPanel" hidden>
-<div class="line"><button id="dFilm">練習膜を塗る</button><button id="dRemove">膜を外す</button></div>
+<div class="line"><button id="dGo" class="primary">準備して回す</button><button id="dPower" class="primary">回転開始</button><button id="dHold">左手で支える</button></div>
+<p id="dNote" role="status"></p>
 <div class="line"><label for="dHead">先端</label><select id="dHead"></select></div>
 <div class="line"><span>方向</span><div class="seg" id="dDir"><button>正転</button><button>逆転</button></div></div>
 <div class="line"><span>速度</span><div class="seg" id="dSpeed"><button>低</button><button>中</button><button>高</button></div></div>
-<div class="line"><button id="dHold">左手で支える</button><button id="dPower" class="primary">回転開始</button></div>
-<p id="dNote" role="status"></p><small>模型用の速度と削り量です。練習膜は120 µmです。「膜を外す」で元の仕上がりに戻ります。膜がないときは厚みのある塗布層だけを削ります。</small>
+<div class="line"><button id="dFilm">練習膜を塗る</button><button id="dRemove">膜を外す</button></div>
+<small>模型用の速度と削り量です。練習膜は120 µmです。「マシンを置く」か「膜を外す」で、塗る前の仕上がりに戻ります。膜がないときは厚みのある塗布層だけを削ります。</small>
 </div>
 <div id="filing" hidden><div class="line"><label for="grit">粗さ</label><select id="grit"><option value=".095">粗め</option><option value=".055" selected>標準</option><option value=".022">細かめ</option></select><label for="fileAngle">角度</label><input type="range" min="10" max="90" value="55" id="fileAngle"></div>
 <p class="small">楕円が実線になるように付け爪の先端に重ねて、左右になぞります。形・長さを選び直すと削った形が戻ります。</p></div>
 
-<div class="line"><label for="width">太さ</label><input type="range" min="0.15" max="6" id="width" step="0.05" value="2.1"><output id="wval"></output></div>
+<div class="line" id="widthLine"><label for="width">太さ</label><input type="range" min="0.15" max="6" id="width" step="0.05" value="2.1"><output id="wval"></output></div>
 <div class="line"><label for="flow">塗る量</label><input type="range" min="5" max="100" id="flow" value="86"><output id="fval"></output></div>
 <div class="line actions"><button id="coat">爪全体に塗る</button><button id="clearArt">描いた絵を消す</button></div>
 <details id="gel"><summary>筆の細かい設定</summary>
 <div class="line"><label for="eta">粘度</label><select id="eta"><option value="0.735">やわらかめ　0.735 Pa·s</option><option value="7.5" selected>標準　7.5 Pa·s</option><option value="22.76">かため　22.76 Pa·s</option></select></div>
 <div class="line"><label for="force">筆圧</label><input type="range" id="force" min="0" max="100" value="44"><output id="forceVal"></output></div>
 <div class="line"><label for="angle">角度</label><input type="range" id="angle" min="10" max="90" value="35"><output id="angleVal"></output></div>
-<p class="small">平筆・細筆は、ゆっくり動かすほど厚く、強く押すほど広く薄く塗れます。角度は爪の面から測ります。指では設定値、対応ペンでは筆圧も使います。速度と一筆の中心厚は模型上の推定値です。</p></details>
+<p class="small">平筆・細筆は、ゆっくり動かすほど厚く、強く押すほど広く薄く塗れます。角度は爪の面から測ります。指では設定値、対応ペンでは筆圧も使います。速度と一筆の中心厚は模型上の推定値です。</p><label class="checkLine"><input type="checkbox" id="figures">描いている間、幅や厚みの数字を画面に出す</label></details>
 <p class="small">2本指で移動・拡大できます。ヤスリと電動マシンは付け爪で使えます。</p></div></div>
 <details id="workbench" hidden><summary>道具の持ち方・位置合わせ</summary>
 <div class="benchrow"><div class="seg" id="grip" aria-label="道具を持つ手"><button>右持ち</button><button>左持ち</button></div>
 <button id="hoverOnly" aria-pressed="false">位置合わせ</button></div>
 <p class="small">「位置合わせ」の間は塗らずに道具を動かせます。「ここから描く」を押すと、合わせた位置から始められます。指で触れるときは、指の少し上にある照準が道具の当たる位置です。</p></details>
 <div id="style">
+<p id="mixed" role="status" hidden>指ごとに違います。選ぶと5本とも同じになります。</p>
 <div id="wear" class="seg" aria-label="土台"><button>自爪</button><button class="on">付け爪</button></div>
 <p id="naturalNote" class="small">自爪のままでも、描く・アート・シール・パーツで飾れます。形や長さを変えるときは「付け爪」を選びます。</p>
-<section id="config"><div class="line"><h2>爪の形</h2><output id="desc"></output></div><div id="shapeTabs" class="seg" aria-label="形のグループ"><button>基本の形</button><button>派生形・立体形</button></div><div id="shapes"></div><p id="formNote" class="small"></p>
+<section id="config"><div class="line"><h2>爪の形</h2><output id="desc"></output></div><div id="shapeTabs" class="seg" aria-label="形のグループ"><button>基本の形</button><button>派生形・立体形</button></div><div id="shapes" class="row"></div><p id="formNote" class="small"></p>
 <div class="line space"><label for="len">延長する長さ</label><input type="range" id="len" min="3" max="40" step="0.5" value="7"><output id="mm"></output></div><div id="lengthChoices"><button>7 mm</button><button>15 mm</button><button>25 mm</button><button>40 mm</button></div><p id="totalLength"></p><button id="goFile" class="link">先端をヤスリで自分の形に整える</button></section>
 <div id="noColor"><p>自爪にはベースの色がありません。「描く」で直接塗るか、付け爪に替えると色を選べます。</p><button id="wearTip" class="primary">付け爪に替える</button></div>
-<section id="paint"><div class="line"><h2>ベースの色</h2><output id="cname"></output></div><div id="colors"></div>
-<button id="mixBase">写真や色番号から色を作る</button>
+<section id="paint"><div class="line"><h2>ベースの色</h2><output id="cname"></output></div><div id="colorRow"><div id="colors" class="row"></div><button id="mixBase">色を作る<span>（写真や色番号から）</span></button></div>
 <h2>模様</h2><div id="finishes" class="seg"><button>単色</button><button>フレンチ</button><button>グラデ</button><button>花柄</button></div>
 <h2>質感</h2><div class="seg" id="surface"><button>ツヤ</button><button>マット</button><button>パール</button><button>ラメ</button></div></section><div id="note"></div></div>
 <div id="practiceHand" hidden><p id="practiceState"></p><button id="chooseService" class="primary wide"></button><button id="keepPractice" class="wide" hidden>この手を作品として残す</button><p class="small">練習用の手です。ここで何をしても、作品は変わりません。練習の記録は、このページを閉じると消えます。</p></div>
@@ -142,19 +146,18 @@
 <div class="line"><label class="file">写真を選ぶ<input type="file" accept="image/*" id="photo" hidden></label><small id="photoMsg">写真は端末内で処理します</small><button id="removePhoto">消す</button></div>
 <div class="line"><select id="area" aria-label="採色範囲"><option value="3">周囲 7 × 7</option><option value="0">1画素</option><option value="7">周囲 15 × 15</option></select><small id="diff"></small></div>
 <canvas id="shot" hidden></canvas>
-<div class="line goal">目標<input type="color" id="target" aria-label="目標色"><input type="text" id="code" aria-label="色番号" maxlength="7" spellcheck="false"><button id="auto">自動配合</button><button id="exact"></button></div>
+<div class="line goal">目標<input type="color" id="target" aria-label="目標色"><input type="text" id="code" aria-label="色番号" maxlength="7" spellcheck="false"><button id="exact">そのまま使う</button><button id="auto">2色で近づける</button></div><p id="codeMsg" role="alert"></p>
 <div class="line"><button id="pickA">色 A</button><input type="color" id="aMix" aria-label="色A"><input id="ratio" type="range" min="0" max="100" aria-label="色Bの割合"><input type="color" id="bMix" aria-label="色B"><button id="pickB">色 B</button></div>
 <p>色 A か B を選び、下のパレットで色を入れ替えます。</p><div id="tray"></div>
-<p>写真や色番号から近い2色と割合を自動で探します。光の吸収と散乱を3色で近似します。色差は0に近いほど画面の目標色に近くなります。撮影時の照明や顔料によって、実物のジェルの発色とは異なります。</p></div></dialog>
+<p>写真や色番号で選んだ色は、そのまま使えます。「2色で近づける」を押すと、近い2色と割合を自動で探します。光の吸収と散乱を3色で近似します。色差は0に近いほど画面の目標色に近くなります。撮影時の照明や顔料によって、実物のジェルの発色とは異なります。</p></div></dialog>
 <dialog id="book"><div class="btop"><div class="line"><h1>ネイル図鑑</h1><button id="close" aria-label="閉じる">×</button></div><input id="search" type="search" placeholder="技法・形・道具を検索" aria-label="図鑑を検索"><div id="filters" class="seg"><button class="on">爪の形</button><button>技術・アート</button><button>器具・材料</button><button>安全</button></div></div><div id="items"></div></dialog>
 <dialog id="shoot" aria-labelledby="shotTitle">
 <div class="line"><h1 id="shotTitle">仕上がりを撮影</h1><button id="endShoot" aria-label="撮影を閉じる">×</button></div>
 <div class="shootGrid"><div class="plate"><img id="photograph" alt="仕上がったネイル"><p id="shotStatus" role="status"></p></div>
 <div class="shootChoices">
-<h2>ポーズ</h2><div id="frames"></div>
+<h2>ポーズ</h2><div id="frames" class="row"></div>
 <div id="shotSide" aria-label="手"></div><div id="shotFinger" aria-label="大きく写す指"></div>
 <h2>光の当たり方</h2><div id="shotAngle"></div>
 <h2>背景</h2><div id="tones"></div>
-<a id="saveShot" download>写真を保存</a><button id="shareShot" hidden>ほかのアプリに送る・写真に入れる</button>
-</div></div></dialog>
-<script src="./studio.js?v=11"></script></body></html>
+</div><div class="shotSave"><a id="saveShot" download>写真を保存</a><button id="shareShot" hidden>写真に入れる・送る</button></div></div></dialog>
+<script src="./studio.js?v=12"></script></body></html>

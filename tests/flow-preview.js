@@ -77,7 +77,10 @@ if(window===window.top){
    press($('artShelf').querySelector('[data-art="13"]'));check(seen($('artGuide'))&&!seen($('artShelf')),'手順')
    press($('sample'));check(work().layer!==beforeArt,'見本')
    undo();check(work().layer===beforeArt,'見本を戻す');press($('artList'));check(seen($('artShelf')),'一覧へ')
-   tabAt(4);check(seen($('sealPanel')),'シール')
+   tabAt(4);check(seen($('sealCards'))&&!seen($('sealTray')),'シール')
+   const plain=work().layer;press(buttons('sealCards')[1]);send('pointerdown',.5,.5);send('pointerup',.5,.5)
+   check(work().layer!==plain&&!seals.started(),'すぐ貼る');undo();check(work().layer===plain,'貼ったシールを戻す')
+   press(buttons('sealWay')[1]);check(seen($('sealTray')),'手順どおり')
    {
     const r=$('sealTray').getBoundingClientRect(),y=r.top+r.height/2,fire=(t,x)=>$('sealTray').dispatchEvent(new PointerEvent(t,{clientX:r.left+r.width*x/320,clientY:y,pointerId:57,button:0,bubbles:true}))
     fire('pointerdown',48);fire('pointermove',160);fire('pointerup',272)
@@ -86,11 +89,14 @@ if(window===window.top){
    undo();check(!seals.started()&&history.length===count&&work().layer===beforeArt,'貼りかけだけを戻す')
    tabAt(5);check(seen($('jewels')),'パーツ')
    send('pointerdown',.5,.5);send('pointerup',.5,.5);check(work().parts?.length===1,'置く')
+   press(buttons('jTypes')[4]);check(work().parts[0].kind===0,'置いた飾りは変わらない')
+   send('pointerdown',.5,.8);send('pointerup',.5,.8);check(work().parts.length===2&&work().parts[1].kind===4,'次の飾り')
+   press($('jCopy'));check(work().parts.length===3&&!partError(work().parts),'重ならない複製');undo();undo()
    undo();check(!work().parts?.length,'パーツを戻す')
    section('アート・シール・パーツ')
 
-   press($('panelToggle'));check(!seen($('panel'))&&!seen($('tabs'))&&seen($('history')),'道具を閉じる')
-   press($('panelToggle'));check(seen($('panel'))&&seen($('tabs')),'道具を開く')
+   press($('panelToggle'));check(seen($('jTypes').firstChild)&&!seen($('jSize'))&&!seen($('tabs'))&&seen($('history')),'道具を閉じる')
+   press($('panelToggle'));check(seen($('jSize'))&&seen($('tabs')),'道具を開く')
    section('道具の開閉')
 
    const page=async name=>{for(let i=0;i<100&&document.body.dataset.page!==name;i++)await wait(50);check(document.body.dataset.page===name,name+'の画面')}
@@ -113,7 +119,7 @@ if(window===window.top){
    press($('goPractice'));await page('lesson');await until(()=>seen($('chooseService')),'練習用の手')
    check(!seen($('tabs'))&&[...sel.R,...sel.L].every(s=>!s.layer),'作品とは別の手')
    press($('chooseService'));press([...$('svcBody').querySelectorAll('.choices button')][1]);press($('svcBody').querySelector('.svgo'))
-   check(guideUI.session()&&seen($('coursePanel'))&&!seen($('tabs')),'コース開始')
+   check(guideUI.session()&&seen($('jobTitle'))&&seen($('nextJob'))&&!seen($('tabs')),'コース開始')
    finger(0);check(mode===0&&!guideUI.session(),'別の指は練習の入口');finger(1)
    press($('chooseService'));check(guideUI.session(),'続きへ')
    press($('back'));await page('learn');press($('back'));await page('home');await until(()=>seen($('resume')),'続きから')
@@ -130,7 +136,7 @@ if(window===window.top){
 
    press($('back'));await page('learn');press($('sampleList').children[1]);press($('sampleOpen'));await page('make')
    await until(()=>room==='make'&&sel.R[1].layer,'お手本を開く');check($('workName').textContent.includes('アレンジ'),'お手本の名前')
-   press($('back'));await page('home');await wait(400);check($('worksList').children.length===1,'見ただけでは増えない')
+   check($('back').textContent.includes('学ぶ'),'戻る先');press($('back'));await page('learn');press($('back'));await page('home');await wait(400);check($('worksList').children.length===1,'見ただけでは増えない')
    press($('goLearn'));await page('learn');press($('startCoach'));await page('make');await until(()=>seen($('coach')),'案内')
    const at=n=>until(()=>$('coach').textContent.includes('使い方 '+n+' /'),'案内 '+n)
    await at(1);press(buttons('shapes')[3]);await at(2);tabAt(1);await at(3);press(buttons('colors')[2]);await at(4);tabAt(2);await at(5)
@@ -141,6 +147,7 @@ if(window===window.top){
    tabAt(0);press(buttons('wear')[0]);check(!current().cap&&!seen($('shapes')),'自爪')
    tabAt(1);check(seen($('noColor')),'自爪の色の案内');press($('wearTip'));check(current().cap&&seen($('colors')),'付け爪に替える')
    const beforeReset=sel.R[1].layer
+   $('reset').click();check(sel.R[1].layer===beforeReset&&!all,'一度では戻さない')
    $('reset').click();for(let i=0;i<40&&current().layer;i++)await wait(50)
    check(!sel.R[1].layer&&tab===0&&all,'最初に戻す')
    undo();check(beforeReset&&sel.R[1].layer===beforeReset,'最初に戻すを取り消す')

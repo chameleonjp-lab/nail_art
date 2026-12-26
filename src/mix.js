@@ -39,17 +39,31 @@ export function mixer(open,apply){
   $('pickA').classList.toggle('on',!inp);$('pickB').classList.toggle('on',!!inp)
   for(let btn of $('tray').children)btn.classList.toggle('chosen',btn.title===(inp?b:a).value)
  }
- function goal(col){target=col;$('target').value=col;$('code').value=col;$('exact').textContent='そのまま使う';$('code').setCustomValidity('')}
+ function goal(col){target=col;$('target').value=col;$('code').value=col;$('codeMsg').textContent=''}
+ // The colour that was asked for is used as it is. Two paints only imitate it on request.
+ function exact(){a.value=target;t.value=0;paint()}
  function auto(){[a.value,b.value,t.value]=closest(target);paint()}
  for(let col of palette){let btn=document.createElement('button');btn.style.background=btn.title=col;btn.setAttribute('aria-label',col);btn.onclick=()=>{(inp?b:a).value=col;paint()};$('tray').append(btn)}
  $('pickA').onclick=()=>{inp=0;paint()};$('pickB').onclick=()=>{inp=1;paint()}
  for(let el of [a,b,t])el.oninput=paint
- $('target').oninput=e=>{goal(e.target.value);auto()}
- $('code').oninput=e=>{let v=e.target.value.trim().replace(/^#/,'');if(/^[a-f0-9]{6}$/i.test(v)){goal('#'+v.toLowerCase());auto()}else e.target.setCustomValidity('6桁の色番号を入力してください')}
- $('auto').onclick=()=>{if($('code').reportValidity())auto()}
- $('exact').onclick=()=>{if($('code').reportValidity()){a.value=target;t.value=0;paint()}}
+ const read=()=>{
+  const v=$('code').value.normalize('NFKC').trim().replace(/^#/,'').toLowerCase()
+  return /^[a-f0-9]{6}$/.test(v)?'#'+v:/^[a-f0-9]{3}$/.test(v)?'#'+[...v].map(c=>c+c).join(''):null
+ }
+ // False while the typed number is not a colour yet, so nothing is applied by mistake.
+ function typed(){
+  const col=read()
+  if(!col){$('codeMsg').textContent='色番号は、#ff66aa のように0〜9とa〜fの6文字で入れてください。';$('code').focus();return false}
+  if(col!==target){goal(col);exact()}
+  return true
+ }
+ $('target').oninput=e=>{goal(e.target.value);exact()}
+ $('code').oninput=()=>{const col=read();$('codeMsg').textContent='';if(col&&$('code').value.trim().replace('#','').length===6){goal(col);exact()}}
+ $('code').onchange=typed
+ $('auto').onclick=()=>{if(typed())auto()}
+ $('exact').onclick=()=>{if(typed())exact()}
  $('cancelMix').onclick=()=>dlg.close()
- $('applyMix').onclick=()=>{if($('code').reportValidity()){apply(result);dlg.close()}}
+ $('applyMix').onclick=()=>{if(typed()){apply(result);dlg.close()}}
  let shot=$('shot'),ctx=shot.getContext('2d',{willReadFrequently:true})
  $('photo').onchange=async e=>{
   let file=e.target.files[0];if(!file)return
@@ -70,7 +84,7 @@ export function mixer(open,apply){
   if(ctx.getImageData(x,y,1,1).data[3]<240){$('photoMsg').textContent='透明な場所は避けてください';return}
   let hit=robust(ctx.getImageData(l,u,Math.min(shot.width,x+d+1)-l,Math.min(shot.height,y+d+1)-u).data)
   if(!hit)return
-  goal(hex(hit.color));auto()
+  goal(hex(hit.color));exact()
   $('photoMsg').textContent=target+(hit.noisy?' 色むらあり。反射や境界を避けてください':' を選択')
  }
  $('removePhoto').onclick=()=>{++revision;shot.hidden=true;shot.width=1;$('photoMsg').textContent='写真は端末内で処理します'}

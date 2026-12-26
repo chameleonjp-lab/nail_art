@@ -1,6 +1,6 @@
 import {decorateNail,seat,defaults,types,swatch,palette,colorFor} from './jewels.js'
 
-export function rack({$,list,buttons,on,items,save,mesh,redraw,note}){
+export function rack({$,list,buttons,on,items,save,mesh,redraw,note,clash,span}){
  let selected=-1,style={kind:0,color:colorFor(0),size:defaults[0],angle:0},preview=null
  const node=i=>mesh().children.find(o=>o.userData.jewel&&o.userData.index===i)
  function refresh(){
@@ -8,7 +8,7 @@ export function rack({$,list,buttons,on,items,save,mesh,redraw,note}){
   if(!parts[selected])selected=-1
   if(selected!==-1&&!preview)style={...parts[selected]}
   on('jTypes',style.kind);on('jPalette',palette.indexOf(style.color))
-  $('jTitle').textContent=types[style.kind]+(selected<0?' ・ 新規':'　'+(selected+1)+' / '+parts.length)
+  $('jTitle').textContent=types[style.kind]+(selected<0?'':' '+(selected+1)+'/'+parts.length);$('partBar').hidden=selected<0
   $('jSize').value=style.size;$('jSizeOut').textContent=style.size.toFixed(1)+' mm'
   $('jAngle').value=style.angle;$('jAngleOut').textContent=style.angle+'°'
   $('jRemove').disabled=$('jCopy').disabled=selected<0
@@ -28,7 +28,8 @@ export function rack({$,list,buttons,on,items,save,mesh,redraw,note}){
   }
   refresh()
  }
- list('jTypes',types,k=>replace({kind:k,color:colorFor(k),size:defaults[k]}))
+ // The kind is chosen for the next part. What already sits on the nail stays.
+ list('jTypes',types,k=>{selected=-1;preview=null;redraw();replace({kind:k,color:colorFor(k),size:defaults[k]})})
  buttons('jTypes').forEach((b,k)=>{
    b.innerHTML=swatch(k,colorFor(k))+'<span>'+types[k]+'</span>'
    b.setAttribute('aria-label',types[k])
@@ -41,8 +42,14 @@ export function rack({$,list,buttons,on,items,save,mesh,redraw,note}){
  $('jRemove').onclick=()=>{const parts=items().filter((_,i)=>i!==selected);selected=-1;save(parts);refresh()}
  $('jCopy').onclick=()=>{
   const p=items()[selected];if(!p)return
-  const q={...p,u:p.u+(p.u>.5?-1:1)*Math.min(.36,p.size*.11+.034)}
-  selected=items().length;save([...items(),q]);refresh()
+  // Look around the part for the nearest place where nothing touches.
+  const [W,L]=span()
+  for(let far=p.size*1.05+.25;far<p.size+7;far+=.7)for(const turn of [0,180,90,270,45,135,225,315]){
+   const t=turn*Math.PI/180,q={...p,u:p.u+far*Math.cos(t)/W,v:p.v+far*Math.sin(t)/L}
+   if(q.u<.06||q.u>.94||q.v<.05||q.v>.95||clash([...items(),q]))continue
+   selected=items().length;save([...items(),q]);refresh();return
+  }
+  pick(-1);note('近くに空きがありません。爪を押すと、そこに同じ飾りを置けます')
  }
  for(const [name,key] of [['jSize','size'],['jAngle','angle']]){
   const slider=$(name)

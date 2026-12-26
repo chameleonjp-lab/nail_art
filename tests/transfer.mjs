@@ -12,7 +12,7 @@ let routes=0,refused=0
 function reject(before,after){assert.strictEqual(after,before);refused++}
 assert.throws(()=>newSheet('bad'))
 assert.throws(()=>newSheet('gel',Infinity))
-globalThis.document={createElement:()=>createCanvas(1,1)}
+globalThis.document={createElement:tag=>tag==='canvas'?createCanvas(1,1):{append(){}}}
 const under=createCanvas(512,896),c=under.getContext('2d')
 c.fillStyle='#95114c';c.fillRect(0,0,512,896)
 under.heightMap=new Uint16Array(256*448).fill(75)
@@ -98,7 +98,7 @@ assert.equal(prep(bath,{...dip,interrupted:true}),bath)
 assert.equal(prep(soft,{...move,x:600}),soft)
 // Exercise the actual tray and nail controllers without a browser.
 const elements={}
-const get=k=>elements[k]??={classList:{toggle(){},remove(){}},selectedIndex:1}
+const get=k=>elements[k]??={classList:{toggle(){},remove(){}},selectedIndex:1,append(){}}
 document.getElementById=get;document.addEventListener=()=>{}
 globalThis.window={addEventListener(){}}
 globalThis.requestAnimationFrame=()=>1
@@ -108,7 +108,8 @@ table.getBoundingClientRect=()=>({width:320,height:92,left:0,top:0})
 const surface=createCanvas(512,896)
 surface.getContext('2d').drawImage(under,0,0)
 let saves=0,result=null,cures=0
-const ui=transfers({work:()=>({layer:under}),solo:()=>({geometry:{attributes:{uv:{getY:()=>0}}},material:{map:{image:surface}}}),render(){},front(){},turn(){},save(){saves++},commit(v){result=v},cure(){cures++}})
+const clicks={}
+const ui=transfers({work:()=>({layer:under}),solo:()=>({geometry:{attributes:{uv:{getY:()=>0}}},material:{map:{image:surface}}}),render(){},front(){},turn(){},save(){saves++},commit(v){result=v},cure(){cures++},on(){},click(id,f){clicks[id]=f},note(){}})
 function tray(p,cancel=false){
  table.onpointerdown({pointerId:1,button:0,clientX:p.startX,clientY:p.startY})
  const e={pointerId:1,clientX:p.x,clientY:p.y}
@@ -123,6 +124,21 @@ function stroke(points,cancel=false){
  else ui.finish(str)
 }
 function current(){return get('sealCount').textContent}
+// The quick way: one press per sheet, in one undo, and nothing over the edge.
+ui.open();assert(ui.quick());get('sealAngle').value=30;get('sealAngle').oninput()
+for(let k=0;k<6;k++)for(const p of [{x:.5,y:.5},{x:.03,y:.97},{x:.97,y:.05}]){
+ clicks.sealCards(k)
+ const count=saves;result=null
+ stroke([{x:.5,y:.5}],true);assert.equal(saves,count);assert.equal(result,null)
+ stroke([{x:.5,y:.5},p]);assert.equal(saves,count+1);assert.equal(cures,saves);assert(result.heightMap);assert(!result.optics.wet)
+ if(k<3){
+  // The motif keeps clear of the rim, so it was never cut off.
+  const now=result.getContext('2d').getImageData(0,0,512,896).data
+  let n=0;for(let i=0;i<now.length;i+=4)if(Math.abs(now[i]-pixels[i])+Math.abs(now[i+1]-pixels[i+1])+Math.abs(now[i+2]-pixels[i+2])>12){const x=i/4%512,y=(i/4-x)/512;++n;assert(x>3&&x<508&&y>8&&y<888)}
+  assert(n>2000)
+ }
+}
+get('sealType').value='water';clicks.sealWay(1);assert(!ui.quick())
 for(const kind of ['water','sticker','gel']){
  const count=saves
  get('sealType').value=kind

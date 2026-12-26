@@ -53,7 +53,7 @@ if(window===window.top){
     const gel=kind==='gel',sticker=kind==='sticker'
     const before=work().layer,x=sticker?.155:.50,y=gel?.92:.49
     if(sticker!==flipped)$('facing').click()
-    openTab(4)
+    openTab(4);buttons('sealWay')[1].click()
     $('sealType').value=kind;$('sealType').dispatchEvent(new Event('change'))
     $('sealMotif').selectedIndex=index;$('sealMotif').dispatchEvent(new Event('change'))
     await tick()

@@ -4,7 +4,7 @@ import {samples} from './samples.js'
 import {drawHelp} from './help.js'
 export const newId=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6)
 export function pages({$,lib,studio}){
- let here='',turn=0,urls=[],shown=[],picked=null
+ let here='',turn=0,urls=[],shown=[],picked=null,origin='',spot=0,returning=false
  const make=(name,text='',cls='')=>{const el=document.createElement(name);el.textContent=text;el.className=cls;return el}
  const day=t=>new Date(t).toLocaleDateString('ja-JP',{month:'long',day:'numeric',...(new Date(t).getFullYear()===new Date().getFullYear()?{}:{year:'numeric'})})
  const picture=k=>{const i=make('i','','samplePic');i.style.backgroundPosition=k%3*50+'% '+Math.floor(k/3)*100+'%';return i}
@@ -16,13 +16,17 @@ export function pages({$,lib,studio}){
  async function show(){
   const [page,part='']=location.hash.slice(1).split('/'),my=++turn
   const next=page==='make'&&part?'make':page==='learn'?(['practice','demo'].includes(part)?'lesson':'learn'):'home'
+  // Going back lands where the reading stopped, not at the start of the page.
+  if(here==='learn'&&next!=='learn')spot=scrollY
+  if(next==='make'&&here!=='make')origin=here==='learn'?'learn':''
+  returning=next==='learn'&&['make','lesson'].includes(here)
   document.querySelectorAll('dialog[open]').forEach(d=>d.close())
   document.body.dataset.page=here=next
   if(next!=='learn')document.querySelectorAll('video').forEach(v=>v.pause())
-  $('back').lastElementChild.textContent=next==='lesson'?'学ぶ':'トップ'
+  $('back').lastElementChild.textContent=next==='lesson'||next==='make'&&origin?'学ぶ':'トップ'
   $('place').textContent=next==='learn'?'学ぶ':next==='lesson'?(part==='demo'?'お手本の動き':'施術の練習'):''
   document.title=({home:'オリジナルネイルを作る',learn:'学ぶ',lesson:'練習',make:'作る'})[next]+' ｜ Nail Studio'
-  scrollTo(0,0)
+  scrollTo(0,returning?spot:0)
   if(next==='make'){await studio.open(part);return}
   const left=studio.leave()
   if(next==='lesson'){await left;if(my===turn)await studio.lesson(part);return}
@@ -92,7 +96,7 @@ export function pages({$,lib,studio}){
   if(!b.dataset.sure){b.dataset.sure='1';b.textContent='本当に削除する（元に戻せません）';return}
   $('workDlg').close();await lib.remove(picked.id);await list()
  })
- $('back').onclick=()=>go(here==='lesson'?'learn':'')
+ $('back').onclick=()=>go(here==='lesson'?'learn':here==='make'?origin:'')
  $('startNew').onclick=()=>start()
  $('resume').onclick=()=>{if(shown[0])go('make/'+shown[0].id)}
  $('goLearn').onclick=()=>go('learn')
@@ -116,12 +120,15 @@ export function pages({$,lib,studio}){
   $('sampleDlg').showModal();$('sampleDlg').scrollTop=0
  }
  $('sampleClose').onclick=()=>$('sampleDlg').close()
- // Only one film plays at a time.
+ for(const b of $('learnNav').children)b.onclick=()=>$(b.dataset.to).scrollIntoView({behavior:matchMedia('(prefers-reduced-motion:reduce)').matches?'auto':'smooth'})
+ // Only one film plays at a time. Until then its picture stays free of controls.
  const films=[...document.querySelectorAll('video')]
  films.forEach(v=>{
+  v.nextElementSibling.onclick=()=>v.play().catch(()=>{v.controls=true})
   const length=()=>{const t=Math.round(v.duration),m=Math.floor(t/60);$(v.id.replace('Film','Length')).textContent=(m?m+'分':'')+t%60+'秒'}
   if(v.readyState)length();else v.onloadedmetadata=length
   v.onplay=()=>{
+   v.controls=true;v.nextElementSibling.hidden=true
    films.forEach(o=>{if(o!==v)o.pause()})
    // The film is tall and shows small text, so a phone gives it the whole screen.
    if(innerWidth<800&&!document.fullscreenElement)v.requestFullscreen?.().catch(()=>{})

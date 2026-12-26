@@ -151,7 +151,7 @@ export function controller(api){
   if(st.type==='inspect')hint.textContent=st.v.map(v=>['正面','側面','先端','裏側'][v]+(u.seen.includes(v)?' ✓':' 未確認')).join('　')+
    (u.inspection.ok?'':' ／ '+u.inspection.faults+'。調整して再確認してください。')+
    (s.draft.cap||[8,16].includes(s.c)?'　'+u.inspection.details:'')
-  if(st.type==='rub'){$('completePass').disabled=u.cover<55||u.cover>=100;$('completePass').textContent=u.cover<55?'55%から残りを仕上げられます':u.cover>=100?'全面を仕上げました':'残りを仕上げる'}
+  if(st.type==='rub'){$('completePass').disabled=u.cover<55||u.cover>=100;$('completePass').textContent=u.cover<55?'あと '+(55-u.cover)+'% で、残りを自動で仕上げられます':u.cover>=100?'全面を仕上げました':'残りを仕上げる'}
   if(st.type==='rub')hint.textContent='作業範囲 '+u.cover+'%　目標 '+st.minimum+'%'+(u.cover>=st.minimum&&u.cover<100?'　残りは次の工程で仕上げます。':'')
   careHint(st,s,pass,hint,$('completePass'))
   careStatus(st,s,hint,pass,api)

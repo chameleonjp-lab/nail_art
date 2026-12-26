@@ -26,7 +26,7 @@ export function pick(key,start,has,existing,removal){
   for(const [label,ids] of groups){
    tag('h3',label)
    const box=tag('div','',body,'choices')
-   for(const i of ids)button(courses[i][0],()=>detail(i),box)
+   for(const i of ids){const b=button(courses[i][0],()=>detail(i),box);if(maintenance(i)&&!has)tag('small','材料の付いた指で始められます',b)}
   }
   tag('small','道具の操作から始めます。練習の記録はこの画面を開いている間だけ残ります。')
  }
@@ -58,7 +58,7 @@ export function pick(key,start,has,existing,removal){
   if(options[i]){
    let off=i===17||i===16,arr=options[i]
    if(off){arr=['材料を選択（不明なら中止）',...arr];v=-1}
-   const choose=select(labels[i],arr,j=>{v=j-Number(off);go.disabled=v<0||!!(i===17&&removal&&!removal.includes(v))})
+   const choose=select(labels[i],arr,j=>{v=j-Number(off);go.disabled=v<0||!!(i===17&&removal&&!removal.includes(v));why.hidden=!go.disabled})
    if(i===17&&removal){
     for(let k=1;k<arr.length;k++)choose.options[k].disabled=!removal.includes(k-1)
     tag('p',removal.length?'この指で練習した材料に合う方法は「'+removal.map(v=>options[17][v]).join('」「')+'」です。':'この指には取り外す材料の記録がありません。')
@@ -66,6 +66,8 @@ export function pick(key,start,has,existing,removal){
   }
   tag('p',!maintenance(i)?'新しい自爪から練習します。確定すると対象の指の仕上がりが置き換わります。':'選んだ指の現在の仕上がりを使います。材料の種類は自動判定されません。')
   const go=button('この内容で始める',()=>{if(v<0||i===17&&removal&&!removal.includes(v))return;close();start(i,v,art,second)},body,'primary svgo');go.disabled=v<0
+  const why=tag('small','上の「'+(labels[i]||'材料')+'」を選ぶと始められます。',body,'issue');why.hidden=v>=0
+  body.insertBefore(why,go)
   tag('small','模型による練習です。実物の照射や乾燥の時間、除去の条件は使用製品の指示に従ってください。')
  }
  choose()

@@ -66,7 +66,7 @@ if(window===window.top){
    $('aStep').click()
    probe('再練習で下地を復元',work().layer===before&&!desk.completed())
    $('undo').click()
-   probe('再練習を取り消す',work().layer===finished&&desk.completed()&&$('aStep').textContent==='もう一度')
+   probe('再練習を取り消す',work().layer===finished&&desk.completed()&&$('aStep').textContent==='やり直す')
    $('redo').click()
    probe('再練習をやり直す',work().layer===before&&!desk.completed())
    $('aStep').click()

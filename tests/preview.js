@@ -128,7 +128,7 @@ async function runPreview(first,last){
    for(let [width,height] of [[320,568],[390,844],[430,932],[402,874]]){
     frame.style.width=width+'px';frame.style.height=height+'px'
     await new Promise(r=>setTimeout(r,250))
-    const over=[...doc.querySelectorAll('#shoot,.shootGrid,#frames,#tones,#openShoot,#shotAngle,#frames button')].filter(el=>el.scrollWidth>el.clientWidth+1)
+    const over=[...doc.querySelectorAll('#shoot,.shootGrid,#frames,#tones,#openShoot,#shotAngle,#frames button')].filter(el=>el.scrollWidth>el.clientWidth+1&&!(el.matches('.row')&&el.getBoundingClientRect().right<=doc.querySelector('#shoot').getBoundingClientRect().right))
     report.textContent+='撮影 '+width+'x'+height+' 横幅超過 '+over.length+'件\n'
    }
    doc.getElementById('endShoot').click()
@@ -141,7 +141,14 @@ async function runPreview(first,last){
    for(let [width,height] of [[320,568],[390,844],[430,932],[402,874]]){
     frame.style.width=width+'px';frame.style.height=height+'px'
     await new Promise(r=>setTimeout(r,300))
-    const over=[...doc.querySelectorAll('header,aside,#artPanel,#artGuide,#artShelf,#tabs,#fingers,#float,#viewbar,#toolbox,#jewels,#config,#paint,main,#dPanel,#sealPanel,#sealGuide,#sealPanel .line,#dPanel .line')].filter(el=>el.scrollWidth>el.clientWidth+1)
+    // Rows move sideways on purpose and reach the edges of the panel. They and
+    // the boxes around them must still end inside it.
+    const edge=doc.querySelector('aside').getBoundingClientRect().right+1,view=doc.defaultView
+    const fits=el=>{
+     const r=el.getBoundingClientRect(),x=view.getComputedStyle(el).overflowX
+     return el.matches('.row')&&/auto|scroll/.test(x)?r.right<=edge:x==='visible'&&el.tagName!=='ASIDE'&&r.left+el.scrollWidth<=edge
+    }
+    const over=[...doc.querySelectorAll('header,aside,#artPanel,#artGuide,#artShelf,#tabs,#fingers,#float,#viewbar,#toolbox,#jewels,#config,#paint,main,#dPanel,#sealPanel,#sealGuide,#sealPanel .line,#dPanel .line')].filter(el=>el.scrollWidth>el.clientWidth+1&&!fits(el))
     report.textContent+=label+' '+width+'x'+height+' 横幅超過 '+over.map(n=>n.id||n.tagName).join(',')+' '+over.length+'件\n'
    }
    }

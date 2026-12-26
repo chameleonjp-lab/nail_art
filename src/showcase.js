@@ -142,9 +142,9 @@ export function showcase(api){
    if(id==='tones')b.style.setProperty('--tint',tones[i][1])
    row.append(b)
   })
-  return active=>[...row.children].forEach((b,i)=>b.setAttribute('aria-pressed',i===active))
+  return active=>[...row.children].forEach((b,i)=>{const was=b.getAttribute('aria-pressed')==='true';b.setAttribute('aria-pressed',i===active);if(i===active&&!was&&row.scrollWidth>row.clientWidth+2)row.scrollLeft=b.offsetLeft-row.offsetLeft-40})
  }
- const setPose=group('frames',styles,i=>{style=i;turn=0;update()})
+ const setPose=group('frames',styles,i=>{style=i;update()})
  const setTint=group('tones',['絹白','ローズ','藤色','墨色'],i=>{tone=i;finish()})
  const setSide=group('shotSide',['右手','左手'],i=>{side=i?'L':'R';update()})
  const setDigit=group('shotFinger',api.names,i=>{digit=i;update()})
@@ -202,9 +202,10 @@ export function showcase(api){
   if(dialog.open)return
   source=from;name=(title||'Nail-Studio').replace(/[\\/:*?"<>|\s]+/g,'_')
   const current=from.current()
-  digit=current.digit;side=current.side;style=current.close?4:0;turn=0
+  digit=current.digit;side=current.side
   dialog.showModal();update()
  }
+ $('saveShot').addEventListener('click',()=>{msg.textContent='写真を書き出しました。端末の「ダウンロード」か「ファイル」を見てください。'})
  $('openShoot').onclick=()=>{if(api.ready())open(api,api.title())}
  $('endShoot').onclick=()=>dialog.close()
  dialog.onclose=()=>{++seq;clearPlate();release();if(source!==api)source.close();source=api;api.resume()}

@@ -193,14 +193,14 @@ export function trainingCoat(sheet,old,loss){
 
 export function drill(api){
  const $=api.$
- let a=initial(),active=false,group,fraction=0,frameTime=0
+ let a=initial(),active=false,group,fraction=0,frameTime=0,willSpin=false
  const available=()=>api.enabled()&&api.source()
  const floor=()=>api.nail().layer
  const height=()=>floor()?.drillFilm||floor()?.heightMap
- const block=()=>!api.cap()?'付け爪の指を選びます。':api.nail().parts?.length?'立体パーツを外します。':floor()?.reserve||floor()?.wet||floor()?.optics?.wet?'先にアートを固定して型を外します。':''
- const explain=()=>block()||(!height()?.some(Boolean)?'「練習膜を塗る」で削る層を用意します。':
+ const block=()=>!api.cap()?'電動マシンは付け爪で使います。「形」で付け爪に替えてください。':api.nail().parts?.length?'パーツが当たるので回せません。「パーツ」で外すと使えます。':floor()?.reserve||floor()?.wet||floor()?.optics?.wet?'先にアートを固定して型を外します。':''
+ const explain=()=>block()||(!height()?.some(Boolean)?'「準備して回す」を押すと、削る練習膜を塗り、反対の手で指を支えてから回します。':
   !compatible(a)?'先端と回転方向が合いません。方向を切り替えます。':
-  !a.grip?'反対の手で指を支えると、回転を開始できます。':
+  !a.grip?willSpin?'指を支えています。':'「準備して回す」を押すと、反対の手で指を支えてから回します。':
   api.turn()?'正面に戻ると回転できます。':!a.on?'先端と速度を選び「回転開始」を押します。':'爪の上で移動した部分だけ薄くなります。先端・方向の変更は停止してから。')
  function display(){
   $('dToggle').hidden=!available()
@@ -217,6 +217,8 @@ export function drill(api){
   $('dPower').textContent=a.on?'停止':'回転開始'
   $('dPower').setAttribute('aria-pressed',a.on)
   $('dPower').disabled=!a.on&&(!ready(a)||fraction<1||!!block()||!height()?.some(Boolean)||api.turn())
+  const set=a.on||!$('dPower').disabled
+  $('dPower').hidden=!set;$('dGo').hidden=set;$('dGo').disabled=!!block()||willSpin
   $('dFilm').disabled=!!block()||a.on;$('dRemove').disabled=!floor()?.drillFilm||a.on
   $('dNote').textContent=explain()
   $('dHold').disabled=!!block()
@@ -225,11 +227,13 @@ export function drill(api){
   if(!active)return
   if(key==='on'&&value&&($('dPower').disabled||fraction<1))return
   if(key==='grip'&&value&&!a.grip)fraction=0
+  if(key==='grip'&&!value)willSpin=false
   a=adjust(a,key,value);display();api.render()
  }
  function close(){
-  active=false;a=initial();fraction=frameTime=0
+  active=willSpin=false;a=initial();fraction=frameTime=0
   group?.removeFromParent()
+  api.shed()
  }
  function sync(){
   if(active&&!available())close()
@@ -245,8 +249,7 @@ export function drill(api){
   }
   api.sync()
   if(active){
-   const box=document.querySelector('aside')
-   box.scrollTop+=Math.max(0,$('dToggle').getBoundingClientRect().top-box.getBoundingClientRect().top-6)
+   document.querySelector('aside').scrollTop=0
   }
  }
  heads.forEach((h,i)=>$('dHead').add(new Option(h.name+'　'+h.width+' mm',i)))
@@ -257,6 +260,15 @@ export function drill(api){
  $('dFilm').onclick=()=>{
   if(!active||a.on||block())return
   api.save();api.commit(trainingCoat(api.sheet,floor()))
+ }
+ // Do whatever is still missing, in the order a technician would.
+ $('dGo').onclick=()=>{
+  if(!active||a.on||block())return
+  if(api.turn())api.prepare()
+  if(!height()?.some(Boolean))$('dFilm').click()
+  if(!compatible(a))a=adjust(a,'dir',-a.dir)
+  willSpin=true
+  if(a.grip&&fraction===1){willSpin=false;display();change('on',true)}else change('grip',true)
  }
  $('dRemove').onclick=()=>{
   if(!active||a.on||!floor()?.drillFilm)return
@@ -271,7 +283,7 @@ export function drill(api){
    if(group.parent!==api.target())api.target().add(group)
    supportPose(group,api.side(),api.id(),api.grip(),api.facing(),fraction,api.customer())
   }else group.removeFromParent()
-  if(fraction===1&&prev<1)display()
+  if(fraction===1&&prev<1){display();if(willSpin){willSpin=false;display();change('on',true)}}
   if(!a.on)return prev!==fraction
   // Pointer movements still trigger immediate updates. Cap idle animation.
   frameTime+=dt
@@ -305,7 +317,7 @@ export function drill(api){
  }
  function reorient(){
   if(!active)return
-  a=adjust(a,'on',false);fraction=0
+  a=adjust(a,'on',false);fraction=0;willSpin=false
   group?.removeFromParent();display();api.render()
  }
  return {reorient,active:()=>active,head:()=>a.head,area:()=>area(a),sync,close,tick,trace,finish,
