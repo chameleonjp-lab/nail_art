@@ -8,14 +8,17 @@ if(window===window.top){
  trigger.onclick=()=>{
   const results=[]
   function probe(name,ok,detail=''){results.push((ok?'OK ':'NG ')+name+' '+detail)}
-  function send(type,u,v,pointerId=991){
+  // aside moves the pointer sideways from that point, in widths of the picture
+  function send(type,u,v,aside=0,pointerId=991){
    const b=stage.getBoundingClientRect()
    let clientX=b.left+1,clientY=b.top+2
    if(u!=null){
     scene.updateMatrixWorld(true);camera.updateMatrixWorld()
-    const g=solo.geometry,coord=nailHit(g.attributes.position.array,g.attributes.uv.array,g.index.array,u,v)
+    const g=solo.geometry,find=v=>nailHit(g.attributes.position.array,g.attributes.uv.array,g.index.array,u,v)
+    // What the file has taken off is no longer there: go to the new edge
+    let coord=find(v);while(!coord&&v<.9)coord=find(v+=.002)
     const world=V(...coord.point).applyMatrix4(solo.matrixWorld).project(camera)
-    clientX=b.left+(1+world.x)*b.width/2;clientY=b.top+(1-world.y)*b.height/2
+    clientX=b.left+(1+world.x)*b.width/2+aside*b.width;clientY=b.top+(1-world.y)*b.height/2
    }
    stage.dispatchEvent(new PointerEvent(type,{clientX,clientY,pointerId,pointerType:'mouse',bubbles:true,buttons:type==='pointerup'?0:1}))
   }
@@ -37,6 +40,12 @@ if(window===window.top){
    $('undo').click();probe('削りを取り消す',!work().file)
    $('facing').click();shave(.14);probe('対面でも削る',!!work().file?.some(Boolean));$('undo').click()
    $('facing').click()
+   // Past the corner the file is off the nail but still on the edge.
+   for(let i=0;i<4;i++)draw([[.6,y(.1)],[.6,y(.1),.4],[.6,y(.1)]])
+   const rim=work().file||[],ends=[rim[0],rim[48]].map(n=>n||0),inside=[rim[4],rim[44]].map(n=>n||0)
+   probe('角の外まで払っても角が残らない',Math.max(...ends)>0&&Math.max(...ends)>=Math.max(...inside)*.8,[ends,inside])
+   for(let i=0;i<4;i++)$('undo').click()
+   probe('角の削りを取り消す',!work().file)
    openTab(3);$('recipe').value='0';$('recipe').onchange();$('mat').value='brush';$('mat').onchange()
    $('width').value='.6'
    draw([[.15,.22],[.35,.22],[],[.65,.72],[.85,.72]])

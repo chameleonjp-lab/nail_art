@@ -125,7 +125,7 @@ export function controller(api){
    api.commit(s.draft);sessions.delete(k)
    if(s.target&&!sessions.has(s.target))create(7,0,s.art,null,s.target)
    redraw()
-   record(k,s,()=>api.move(s.target),api.hand)
+   record(k,s,()=>api.move(s.target),api.hand,api.keep)
    return
   }
   if(st.type==='light'||st.type==='wait')flash(null)
@@ -397,7 +397,7 @@ export function controller(api){
   }
   str.last=[x,y];str.mark=true
  }
- return {session,job,enter,inspect,gesture,mark,runStroke,has:k=>sessions.has(k),reset(){sessions.clear();idle()},
+ return {session,job,choose,enter,inspect,gesture,mark,runStroke,has:k=>sessions.has(k),reset(){sessions.clear();idle()},
   keepPass(){flush();session().u.mask=pass.save()},
   rollback(str){if(str.action==='rub'&&pass){if(str.backup)pass.undo(str.backup);flush()}},
   guidedTip:()=>job()?.type==='french'&&session().u.guide!==false,

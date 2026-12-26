@@ -89,23 +89,61 @@ if(window===window.top){
    undo();check(!work().parts?.length,'パーツを戻す')
    section('アート・シール・パーツ')
 
-   press(buttons('sections')[1]);check(mode===2&&!seen($('tabs'))&&seen($('chooseService'))&&$('openShoot').disabled,'まなぶ')
+   press($('panelToggle'));check(!seen($('panel'))&&!seen($('tabs'))&&seen($('history')),'道具を閉じる')
+   press($('panelToggle'));check(seen($('panel'))&&seen($('tabs')),'道具を開く')
+   section('道具の開閉')
+
+   const page=async name=>{for(let i=0;i<100&&document.body.dataset.page!==name;i++)await wait(50);check(document.body.dataset.page===name,name+'の画面')}
+   const until=async(q,m)=>{for(let i=0;i<200&&!q();i++)await wait(50);check(q(),m)}
+   tabAt(2);draw(.5);const kept=work().layer,ink4=sel.R[1].col
+   press($('workTitle'));$('workNameInput').value='検査の作品';$('workForm').requestSubmit()
+   check($('workName').textContent==='検査の作品','名前')
+   press($('back'));await page('home');await until(()=>$('worksList').querySelector('img'),'一覧の画像')
+   check($('worksList').children.length===1&&$('worksList').textContent.includes('検査の作品'),'一覧に1点')
+   press($('worksList').querySelector('.workPhoto'));await until(()=>$('saveShot').hasAttribute('href'),'一覧から撮影')
+   check($('saveShot').download.startsWith('検査の作品-'),'写真の名前 '+$('saveShot').download)
+   press($('frames').children[5]);await until(()=>$('saveShot').download.includes('両手'),'両手の写真');press($('endShoot'))
+   press($('worksList').querySelector('.workMore'));press($('copyWork'));await until(()=>$('worksList').children.length===2,'複製')
+   press($('worksList').querySelector('.workMore'));press($('dropWork'));check($('workDlg').open,'一度では消えない')
+   press($('dropWork'));await until(()=>$('worksList').children.length===1,'削除')
+   check($('worksList').textContent.includes('検査の作品')&&!$('worksList').textContent.includes('コピー'),'残した作品')
+   section('作品一覧')
+
+   press($('goLearn'));await page('learn');check(seen($('startCoach'))&&$('sampleList').children.length===6,'学ぶ')
+   press($('goPractice'));await page('lesson');await until(()=>seen($('chooseService')),'練習用の手')
+   check(!seen($('tabs'))&&[...sel.R,...sel.L].every(s=>!s.layer),'作品とは別の手')
    press($('chooseService'));press([...$('svcBody').querySelectorAll('.choices button')][1]);press($('svcBody').querySelector('.svgo'))
    check(guideUI.session()&&seen($('coursePanel'))&&!seen($('tabs')),'コース開始')
-   press(buttons('sections')[0]);check(mode===0&&tab===0&&seen($('tabs')),'練習中でもつくる画面へ')
-   tabAt(2);check(mode===0&&$('loadernote').textContent.includes('練習の途中'),'練習中の指は描けない')
-   press(buttons('sections')[1]);check(guideUI.session(),'続きに戻る')
-   finger(0);check(mode===2&&!guideUI.session(),'別の指は練習の入口');finger(1)
+   finger(0);check(mode===0&&!guideUI.session(),'別の指は練習の入口');finger(1)
    press($('chooseService'));check(guideUI.session(),'続きへ')
-   press($('cancelCourse'));press($('svcBody').querySelector('.svgo'))
-   check(!guideUI.session()&&mode===2&&work().layer===beforeArt,'中止')
-   section('まなぶとの行き来')
+   press($('back'));await page('learn');press($('back'));await page('home');await until(()=>seen($('resume')),'続きから')
+   press($('resume'));await page('make');await until(()=>room==='make'&&$('load').hidden,'作品を開く')
+   check(sel.R[1].layer&&sel.R[1].layer!==kept&&sel.R[1].col===ink4&&!guideUI.session(),'保存した絵')
+   {
+    const a=kept.getContext('2d').getImageData(0,0,512,896).data,b=sel.R[1].layer.getContext('2d').getImageData(0,0,512,896).data
+    check(a.every((v,k)=>Math.abs(v-b[k])<3),'絵が同じ');check(sel.R[1].layer.heightMap.every((v,k)=>v===kept.heightMap[k]),'厚みが同じ')
+   }
+   finger(2);tabAt(2);check(mode===3,'練習中でも作品は描ける')
+   press($('back'));await page('home');press($('goLearn'));await page('learn');press($('goPractice'));await until(()=>guideUI.session(),'練習の続き')
+   press($('cancelCourse'));press($('svcBody').querySelector('.svgo'));check(!guideUI.session()&&mode===0,'中止')
+   section('練習と作品を分ける')
 
-   press(buttons('sections')[0]);tabAt(0);press(buttons('wear')[0]);check(!current().cap&&!seen($('shapes')),'自爪')
+   press($('back'));await page('learn');press($('sampleList').children[1]);press($('sampleOpen'));await page('make')
+   await until(()=>room==='make'&&sel.R[1].layer,'お手本を開く');check($('workName').textContent.includes('アレンジ'),'お手本の名前')
+   press($('back'));await page('home');await wait(400);check($('worksList').children.length===1,'見ただけでは増えない')
+   press($('goLearn'));await page('learn');press($('startCoach'));await page('make');await until(()=>seen($('coach')),'案内')
+   const at=n=>until(()=>$('coach').textContent.includes('使い方 '+n+' /'),'案内 '+n)
+   await at(1);press(buttons('shapes')[3]);await at(2);tabAt(1);await at(3);press(buttons('colors')[2]);await at(4);tabAt(2);await at(5)
+   draw(.4);await at(6);undo();await at(7);redo();await at(8);press($('openCopy'));press($('copyDlg').querySelector('.copyQuick button'));press($('copyGo'));await at(9)
+   press($('coach').querySelector('.primary'));check(!seen($('coach')),'案内の終わり');await wait(300)
+   section('案内')
+
+   tabAt(0);press(buttons('wear')[0]);check(!current().cap&&!seen($('shapes')),'自爪')
    tabAt(1);check(seen($('noColor')),'自爪の色の案内');press($('wearTip'));check(current().cap&&seen($('colors')),'付け爪に替える')
+   const beforeReset=sel.R[1].layer
    $('reset').click();for(let i=0;i<40&&current().layer;i++)await wait(50)
    check(!sel.R[1].layer&&tab===0&&all,'最初に戻す')
-   undo();check(sel.R[1].layer===beforeArt,'最初に戻すを取り消す')
+   undo();check(beforeReset&&sel.R[1].layer===beforeReset,'最初に戻すを取り消す')
    if(renderer.isWebGLRenderer)check(renderer.getContext().getError()===0,'GL error')
    section('自爪と最初に戻す')
    log.textContent='終了 OK '+checks+'件\n'+log.textContent

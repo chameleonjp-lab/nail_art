@@ -22,7 +22,7 @@ $('svcClose').onclick=close
 export function pick(key,start,has,existing,removal){
  const choose=()=>{
   open('施術コース')
-  tag('p',digitName(key)+'に施術します。途中で中止すると、開始前の状態に戻ります。')
+  tag('p',digitName(key)+'で練習します。練習用の手なので、作品は変わりません。')
   for(const [label,ids] of groups){
    tag('h3',label)
    const box=tag('div','',body,'choices')
@@ -109,7 +109,7 @@ export function confirmAbort(action){
  button('施術を続ける',close)
  button('中止して元に戻す',()=>{close();action()},body,'primary svgo')
 }
-export function record(key,s,onNext,onHand){
+export function record(key,s,onNext,onHand,onKeep){
  open(digitName(key)+'の施術が完了')
  tag('h3',courses[s.c][0]+(options[s.c]?' ／ '+options[s.c][s.v]:''))
  if(s.c===7)tag('p',arts[s.art][1])
@@ -117,7 +117,7 @@ export function record(key,s,onNext,onHand){
  const routes=(s.draft.cap?s.draft:s.draft.natural)?.removal
  if(routes?.length)tag('p','この指のオフ練習は「'+routes.map(i=>options[17][i]).join('」「')+'」から選べます。')
  if(s.target)button(digitName(s.target)+'の施術へ',()=>{close();onNext()},body,'primary svgo')
- else button('手全体で確認する',()=>{close();onHand()},body,'primary svgo')
+ else button('練習した手を見る',()=>{close();onHand()},body,'primary svgo')
  if(!s.target)button('仕上がりを撮影',()=>{close();document.getElementById('openShoot').click()})
- button('この爪に描き足す',close)
+ if(!s.target)button('作品として残して、続きを作る',()=>{close();onKeep()})
 }

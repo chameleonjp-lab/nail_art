@@ -116,3 +116,23 @@ Node.js 24 で `node tests/service.mjs` と `node tests/verify.mjs` を実行し
 - アート一覧の画像 dist/arts.webp は、画面にある見本を撮影したものです。見本の描き方を変えたら、ビルド後に `NODE_PATH=$(npm root -g) node scripts/shelf.mjs` で作り直します。Playwright と Chromium が必要です。
 
 `bash scripts/verify.sh` は17組を実行します。画面検査は第9版の順に続けて tests/flow-preview.js を追加します。ボタンは「つくる流れを試験」です。
+
+## 第11版　トップ、作品一覧、動画
+
+最初の画面をトップページにして、「作る」と「学ぶ」を分けました。第10版の「まなぶ」にあった施術デモ、練習コース、図鑑は「学ぶ」のページから開きます。
+
+|住所|画面|
+|---|---|
+|（なし）|トップ。作る、学ぶ、作品一覧|
+|`#make/作品の番号`|作品を作る画面。形、色、描く、アート、シール、パーツ|
+|`#learn`|動画、使い方、お手本、練習コース、図鑑|
+|`#learn/practice`|練習コース、電動マシン、シールの練習。作品とは別の手を使う|
+|`#learn/demo`|施術デモ|
+
+- 作品は変更の約1秒後に、この端末のブラウザの中（IndexedDB）へ自動で保存します。外部には送りません。ブラウザのデータを消すと作品も消えます。保存できないブラウザでは、閉じるまでの間だけ残り、その旨を画面に出します。
+- 指と爪の画面の左下にある「閉じる」「道具」で、下の道具欄を開閉できます。
+- 撮影のポーズに「10本すべて見せる」を加えて7種にしました。作品一覧の「写真」からも、同じ画面でポーズを選んで画像を保存できます。
+- ヤスリは、爪の外まで払っても先端に触れていれば削れるようにしました。以前は爪の面を外れた瞬間に止まり、角がとがって残りました。
+- お手本6種の画像 dist/samples.webp は `node scripts/samples.mjs`、動画 dist/guide.mp4 と dist/technique.mp4 は `node scripts/film.mjs guide` と `node scripts/film.mjs technique` で作り直します。どちらも先頭に `NODE_PATH=$(npm root -g)` を付けます。動画には ffmpeg と、`npm install --no-save @fontsource-variable/noto-sans-jp` で入る字幕用の書体も必要です。動画は実際の画面を台本どおりに操作して撮影しているので、画面を変えたら撮り直してください。
+
+`bash scripts/verify.sh` は18組を実行します。画面検査は、コース・ケアとオフ・立体造形・シールを `#learn/practice`、それ以外を `#make/qa` で開いて実行します。

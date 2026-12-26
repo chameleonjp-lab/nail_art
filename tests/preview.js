@@ -79,10 +79,10 @@ async function runPreview(first,last){
    if(!out.getContext('2d').getImageData(0,0,128,196).data.some(Boolean))throw Error('blank')
    const originalParent=solo.parent
    const lab=await load(side==='R'?'L':'R')
-   const layout=i%6
+   const layout=i%7
    const posed=shootCopy(getHand(),getHand().nails.map((n,k)=>k===id?solo:getHand().caps[k]),layout,id)
    const copy=posed.tips[id]
-   const group=layout===5?[shootCopy(lab,lab.caps,layout,id),posed]:[posed]
+   const group=layout>4?[shootCopy(lab,lab.caps,layout,id),posed]:[posed]
    const {frame}=plateCheck({renderer,scene},group,layout)
    if(frame.width!==1200||frame.height!==1500)throw Error('resolution')
    const review=document.createElement('canvas');review.width=96;review.height=120
@@ -113,7 +113,7 @@ async function runPreview(first,last){
  launcher.style='position:fixed;z-index:2000;left:8px;top:78px;background:white'
  launcher.textContent='幅を検査'
  launcher.onclick=()=>{
-  document.body.append(frame);frame.src='./index.html'
+  document.body.append(frame);frame.src='./index.html#make/width'
   const report=document.createElement('pre')
   report.style='position:fixed;z-index:4000;left:450px;top:0;background:white;color:black'
   document.body.append(report)
@@ -145,6 +145,18 @@ async function runPreview(first,last){
     report.textContent+=label+' '+width+'x'+height+' 横幅超過 '+over.map(n=>n.id||n.tagName).join(',')+' '+over.length+'件\n'
    }
    }
+   for(const [label,hash,wait] of [['トップ','','resume'],['学ぶ','learn','startCoach'],['練習','learn/practice','chooseService']]){
+    frame.contentWindow.location.hash=hash
+    for(let i=0;i<100&&!doc.getElementById(wait).getClientRects().length;i++)await new Promise(r=>setTimeout(r,90))
+    if(!hash)for(let i=0;i<100&&!doc.querySelector('.work img');i++)await new Promise(r=>setTimeout(r,90))
+    for(let [width,height] of [[320,568],[390,844],[430,932],[402,874]]){
+     frame.style.width=width+'px';frame.style.height=height+'px'
+     await new Promise(r=>setTimeout(r,250))
+     const over=[...doc.querySelectorAll('html,header,.page,.doors,.door,.cards,.work,.learn,.learn button,aside,main,#float')].filter(el=>el.getClientRects().length&&el.scrollWidth>el.clientWidth+1)
+     report.textContent+=label+' '+width+'x'+height+' 横幅超過 '+over.map(n=>n.id||n.className||n.tagName).join(',')+' '+over.length+'件\n'
+    }
+   }
+   report.textContent+='幅の検査 終了\n'
   }
  }
  document.body.append(launcher)

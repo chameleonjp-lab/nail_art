@@ -1,5 +1,41 @@
-<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nail Studio 第9版｜実装計画と検証結果</title><style>
-body{font:16px/1.82 -apple-system,BlinkMacSystemFont,sans-serif;margin:auto;max-width:840px;background:#fcf8f6;color:#382d34;padding:24px 5vw 80px;overflow-wrap:anywhere}a{color:#91345c;text-underline-offset:4px}h1{font:600 1.48rem/1.55 serif;color:#60213c;margin:25px 0}h2{font-size:1.13rem;line-height:1.6;margin-top:28px}header{letter-spacing:.09em;color:#853552;font-weight:650;border-bottom:1px solid #dfc5ca;padding-bottom:16px}section{border-top:1px solid #dfc5ca;margin-top:28px;padding-top:10px}table{border-collapse:collapse;width:100%;font-size:.93rem}td,th{padding:10px;border:1px solid #ebd5da;text-align:left}th{background:#f3e3e8}details{border-top:1px solid #eddadd;padding:12px 0}summary{color:#782744;cursor:pointer;font-weight:600}nav{display:flex;gap:15px;flex-wrap:wrap}li{margin-bottom:10px}#qa{background:white;border:1px solid #ebd5da;border-radius:16px;padding:0 19px}strong{color:#782744} @media(max-width:600px){table,tbody,tr,td{display:block}thead{display:none}tr{margin-bottom:15px}td:first-child{background:#f4e5e9;font-weight:650}#qa{padding:0 12px}td{font-size:.95rem}td{border-bottom:0}td:last-child{border-bottom:1px solid #ebd5da}}</style><header>NAIL STUDIO　 /　09</header><p><a href="./">施術画面に戻る</a></p><nav><a href="#plan">実装計画</a><a href="#qa">検証結果</a><a href="#arts">44種の工程</a><a href="#research">調査資料</a></nav><div id="plan"><h1>Nail Studio 第9版　仕上がったネイルを撮影する</h1>
+<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nail Studio 第11版｜実装計画と検証結果</title><style>
+body{font:16px/1.82 -apple-system,BlinkMacSystemFont,sans-serif;margin:auto;max-width:840px;background:#fcf8f6;color:#382d34;padding:24px 5vw 80px;overflow-wrap:anywhere}a{color:#91345c;text-underline-offset:4px}h1{font:600 1.48rem/1.55 serif;color:#60213c;margin:25px 0}h2{font-size:1.13rem;line-height:1.6;margin-top:28px}header{letter-spacing:.09em;color:#853552;font-weight:650;border-bottom:1px solid #dfc5ca;padding-bottom:16px}section{border-top:1px solid #dfc5ca;margin-top:28px;padding-top:10px}table{border-collapse:collapse;width:100%;font-size:.93rem}td,th{padding:10px;border:1px solid #ebd5da;text-align:left}th{background:#f3e3e8}details{border-top:1px solid #eddadd;padding:12px 0}summary{color:#782744;cursor:pointer;font-weight:600}nav{display:flex;gap:15px;flex-wrap:wrap}li{margin-bottom:10px}#qa{background:white;border:1px solid #ebd5da;border-radius:16px;padding:0 19px}strong{color:#782744} @media(max-width:600px){table,tbody,tr,td{display:block}thead{display:none}tr{margin-bottom:15px}td:first-child{background:#f4e5e9;font-weight:650}#qa{padding:0 12px}td{font-size:.95rem}td{border-bottom:0}td:last-child{border-bottom:1px solid #ebd5da}}</style><header>NAIL STUDIO　 /　11</header><p><a href="./">施術画面に戻る</a></p><nav><a href="#plan">実装計画</a><a href="#qa">検証結果</a><a href="#arts">44種の工程</a><a href="#research">調査資料</a></nav><div id="plan"><h1>Nail Studio 第11版　作る場所と学ぶ場所を分ける</h1>
+<p>最初にトップページを開き、「作る」「学ぶ」「作品一覧」から選びます。</p>
+<table>
+<thead>
+<tr>
+<th>対象</th>
+<th>実装と合格の条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>トップ</td>
+<td>「作る」「学ぶ」と作品一覧を置く。戻るボタンでも行き来できる。</td>
+</tr>
+<tr>
+<td>作品</td>
+<td>作品ごとに自動で保存する。閉じて開き直しても、形、色、絵、飾りが同じ状態で続きから作れる。</td>
+</tr>
+<tr>
+<td>学ぶ</td>
+<td>使い方と技の動画、使い方の説明、お手本6種、練習コース、図鑑を置く。練習しても作品は変わらない。</td>
+</tr>
+<tr>
+<td>広い画面</td>
+<td>指と爪の画面の左下で、道具欄を開閉する。</td>
+</tr>
+<tr>
+<td>写真</td>
+<td>作る画面と作品一覧の両方から、ポーズを選んで画像を保存する。10本すべてが写るポーズを加える。</td>
+</tr>
+<tr>
+<td>動画</td>
+<td>使い方は作り始めから写真まで。テクニックは10本を別々の機能で仕上げ、最後に10本を1枚に収める。</td>
+</tr>
+</tbody>
+</table>
+<h1>Nail Studio 第9版　仕上がったネイルを撮影する</h1>
 <p>「つくる」画面の右上にある「撮影」から、背景とポーズを選んで写真を保存できます。1本に描いた細い線や立体パーツを見るときは「一本に寄る」を選び、指を指定します。両手のデザインは右手と左手で別々に仕上げてください。</p>
 <h2>対応計画と確認方法</h2>
 <table>
@@ -15,7 +51,7 @@ body{font:16px/1.82 -apple-system,BlinkMacSystemFont,sans-serif;margin:auto;max-
 <td>前腕を外して、手のケアを指の付け根から手首までにする。左右の手、爪の形、塗った層、光沢、立体パーツを撮影時にも維持する。</td>
 </tr>
 <tr>
-<td>構図</td>
+<td>構図（第9版）</td>
 <td>指先をそろえる、軽く曲げる、扇形に開く、横からの艶、一本に寄る、両手で魅せるの6種を用意する。20形状で対象の爪の先まで画面に収める。</td>
 </tr>
 <tr>

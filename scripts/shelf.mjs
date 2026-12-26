@@ -19,8 +19,8 @@ await new Promise(r=>server.on('listening',r))
 const browser=await chromium.launch({args:['--use-gl=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist']})
 try{
  const page=await browser.newPage({viewport:{width:1280,height:900}})
- await page.goto('http://127.0.0.1:'+server.address().port)
- await page.waitForFunction(()=>document.getElementById('load').hidden)
+ await page.goto('http://127.0.0.1:'+server.address().port+'/#make/shelf')
+ await page.waitForFunction(()=>document.body.dataset.page==='make'&&document.getElementById('load').hidden)
  // A mid rose base keeps pale and dark techniques readable side by side.
  await page.evaluate(()=>{document.querySelectorAll('#colors button')[1].click();document.querySelectorAll('#tabs button')[3].click()})
  const data=await page.evaluate(async([W,H])=>{
