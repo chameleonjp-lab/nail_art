@@ -60,6 +60,8 @@ async function session(size,job){
  o.go=async(path,ready="!!document.body.dataset.page")=>{await p.goto(url+'#'+path);await p.waitForFunction(ready);await o.wait(500)}
  o.make=name=>o.go('make/'+name,"document.getElementById('load').hidden&&document.body.dataset.page==='make'")
  o.note=()=>p.$eval('#loadernote',e=>e.textContent)
+ // Drawing by software can be slow, so give a message up to three seconds to come.
+ o.told=text=>p.waitForFunction(t=>document.getElementById('loadernote').textContent.includes(t),text,{timeout:3000}).then(()=>true,()=>false)
  try{await job(o)}catch(e){o.check('途中で止まった',false,String(e.message).split('\n').slice(0,4).join(' '))}
  await context.close()
 }
@@ -133,7 +135,7 @@ const parts={
   await o.make('parts');await o.tab(5);o.check('4-1 柄が見える',await o.seen('#sealCards button'));const n=await o.ask('history.length');await o.kid('sealCards',2);await o.draw([.5,.5])
   o.check('4-1 2操作で貼れる',await o.ask('!!work().layer&&history.length')===n+1,await o.note());await o.draw([.05,.97]);o.check('4-1 端でもはみ出さない',await o.ask('history.length')===n+2)
   await o.kid('sealWay',2);o.check('手順の作業台が見える',await o.seen('#sealTray'));const b=await o.p.$eval('#sealTray',e=>{const r=e.getBoundingClientRect();return [r.left,r.top,r.width,r.height]})
-  await o.touch([[b[0]+b[2]*.16,b[1]+b[3]/2],[b[0]+b[2]*.86,b[1]+b[3]/2]]);o.check('2-6 切り出し',await o.ask('seals.started()'));await o.kid('fingers',3);o.check('2-6 知らせる',(await o.note()).includes('貼る前に戻りました'),await o.note())
+  await o.touch([[b[0]+b[2]*.16,b[1]+b[3]/2],[b[0]+b[2]*.86,b[1]+b[3]/2]]);o.check('2-6 切り出し',await o.ask('seals.started()'));await o.kid('fingers',3);o.check('2-6 知らせる',await o.told('貼る前に戻りました'),await o.note())
   await o.tab(6);await o.kid('jTypes',5);await o.touch([await o.nail(.5,.4)]);await o.kid('jTypes',1);o.check('2-2 しずくが残る',await o.ask('work().parts.length===1&&work().parts[0].kind')===4)
   await o.touch([await o.nail(.5,.75)]);await o.tap('#jCopy');o.check('4-8 重ならない複製',await o.ask("work().parts.length===3&&!partError(work().parts)"),await o.note());o.check('3-1 色とサイズ',await o.seen('#jPalette button.on')&&await o.seen('#jSize'))
   await o.kid('viewbar',5);const box=await o.ask("(()=>{const m=getHand().caps[3],b=new rig.T.Box3().setFromObject(m),r=stage.getBoundingClientRect(),q=new rig.T.Vector3(b.max.x,(b.min.y+b.max.y)/2,b.max.z).project(camera),t=new rig.T.Vector3((b.min.x+b.max.x)/2,b.max.y,b.max.z).project(camera);return [r.left+(1+t.x)*r.width/2,r.top+(1-t.y)*r.height/2]})()")
