@@ -134,7 +134,7 @@ const guide=[
 ]
 const daisy=async(u,v,r)=>{await tap(kid('inks',1),1);for(let k=0;k<5;k++){const a=k*Math.PI*2/5-1.57;await stroke([[u+r*Math.cos(a),v+r*.62*Math.sin(a)]],1)}await tap(kid('inks',3),1);await stroke([[u,v]],1)}
 const films={guide,technique:[
- async()=>{caption('','テクニック','');await openStudio();await opening('10本、ぜんぶ違うネイル','10の機能を1本ずつ使って仕上げます',40);await enter()
+ async()=>{caption('','テクニック','');await openStudio();await opening('10本とも違うネイル','10の機能を1本ずつ使って仕上げます',40);await enter()
   caption('','土台をそろえます','アーモンド形、12 mm。両手に写します');await tap(kid('shapes',5));await slide('len',12);await tap(kid('fingers',2));await tap('#openCopy');await tap(q('.copyQuick').children[1]);await tap('#copyGo',0);await until(()=>!$('copyDlg').open,'写す');await frame(12)},
  async()=>{caption(1,'ぼかし筆とラメ筆','先端に、色をやわらかく重ねます');await finger(1);await base(0);await tab(2);await tap(kid('tools',3));await tap(kid('inks',4),2);await slide('width',5,8)
   for(const v of [.06,.14,.22])await stroke([[.08,v],[.5,v-.02],[.92,v]],9)
