@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
-import {shape} from '../src/forms.mjs'
+import {shape,forms} from '../src/forms.mjs'
 import {abrade,trim} from '../src/file.mjs'
 import {settle,deposit,brushFilm,absorb} from '../src/gel.mjs'
 import {mix,search,error,robust,pigment} from '../src/pigment.mjs'
@@ -21,7 +21,7 @@ for(let x of [0,128,255])for(let y of [0,224,447])deposit(field,x,y,26,12,110,.0
 let sum=()=>field.reduce((a,b)=>a+b,0),s=sum()
 settle(field,256,28);assert(Math.abs(sum()/s-1)<1e-6&&field.every(v=>isFinite(v)&&v>=0))
 let geometry=0
-for(let side of ['R','L'])for(let p of JSON.parse(fs.readFileSync('dist/'+side+'.json')))for(let j=0;j<10;j++)for(let E of [3,7,13]){
+for(let side of ['R','L'])for(let p of JSON.parse(fs.readFileSync('dist/'+side+'.json')))for(let j=0;j<forms.length;j++)for(let E of [3,7,13]){
  let {v,uv,f}=shape(p,j,E,true),d=new Float32Array(49)
  for(let i=0;i<30;i++)abrade(d,72,340,6,64,.94,1,.095,E)
  let old=v.map(a=>a[1])

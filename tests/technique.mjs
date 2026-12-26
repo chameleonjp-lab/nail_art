@@ -58,10 +58,10 @@ for(let side of ['L','R']){
  }
 }
 for(const sign of [1,-1]){
- const mx=Array.from({length:49},(_,i)=>sign*(i-24)*.25),depth=new Float32Array(49)
- assert.equal(cutFile(depth,mx,0,0,0,dot,.5,.8,.09,40),false)
- assert.ok(cutFile(depth,mx,0,2,2,dot,.5,.8,.09,40))
- assert.ok(depth.every((x,i)=>x===0||(mx[i]>-1&&mx[i]<3)))
+ const mx=Array.from({length:49},(_,i)=>[sign*(i-24)*.25,0]),depth=new Float32Array(49)
+ assert.equal(cutFile(depth,mx,[0,0],[0,0],dot,.5,.8,.09,40),false)
+ assert.ok(cutFile(depth,mx,[0,0],[2,0],dot,.5,.8,.09,40))
+ assert.ok(depth.every((x,i)=>x===0||(mx[i][0]>-1&&mx[i][0]<3)))
 }
 for(let i=3;i<=17;i++)assert.ok(!route(i,0,1).some(st=>['check','consent','checkout'].includes(st.type)))
 console.log({configs,footprints,rotations,worstX,worstY})

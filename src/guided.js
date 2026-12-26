@@ -1,3 +1,4 @@
+import {fitCheck,inspectProfile,levelSurface,paintStats} from './inspection.mjs'
 import {careControls,careHint,formBoard,surfacePreview,seatPreview} from './care3d.mjs'
 import {dip} from './care.mjs'
 import * as T from 'three'
@@ -61,7 +62,7 @@ export function controller(api){
  function repaint(){api.remount();decorate()}
  function redraw(resetView=true){
   api.show(resetView)
-  document.querySelector('aside').scrollTop=0
+  document.querySelector('aside').scrollTop=0;api.revealArt()
  }
  function create(i,v,art,target,where=key()){
   const src=api.stored(where),s=begin(i,v,art,src,target)
@@ -132,13 +133,21 @@ export function controller(api){
   if(u.blocked)return
   let hint=$('jobStatus')
   if(!hint)return
-  if(st.type==='fit')hint.textContent=ready(st,u)?'幅と傾きが合いました。':'幅を100%付近、傾きを0°付近に調整します。'
-  if(st.type==='inspect')hint.textContent=st.v.map(v=>['正面','側面','先端','裏側'][v]+(u.seen.includes(v)?' ✓':' 未確認')).join('　')
+  if(st.type==='fit')hint.textContent=fitCheck(st,u)||(st.kind==='form'?'幅・傾き・切り込み・巻き込みが合いました。':'幅と傾きが合いました。')
+  if(st.type==='inspect')hint.textContent=st.v.map(v=>['正面','側面','先端','裏側'][v]+(u.seen.includes(v)?' ✓':' 未確認')).join('　')+
+   (u.inspection.ok?'':' ／ '+u.inspection.faults+'。調整して再確認してください。')+
+   (s.draft.cap||[8,16].includes(s.c)?'　'+u.inspection.details:'')
   if(st.type==='rub'){$('completePass').disabled=u.cover<55||u.cover>=100;$('completePass').textContent=u.cover<55?'55%から残りを仕上げられます':u.cover>=100?'全面を仕上げました':'残りを仕上げる'}
   if(st.type==='rub')hint.textContent='作業範囲 '+u.cover+'%　目標 '+st.minimum+'%'+(u.cover>=st.minimum&&u.cover<100?'　残りは次の工程で仕上げます。':'')
   careHint(st,s,pass,hint,$('completePass'))
-  if(st.type==='paint'){hint.textContent='塗った範囲 '+(u.painted||0)+'%　目標 70%（全面塗りも可）';return}
-  if(st.type==='art'){hint.textContent=u.changed?'アートを固定しました。':'下のアート欄で最後の硬化まで進めます。';return}
+  if(st.type==='paint'||st.type==='french'){
+   const tip=st.type==='french'
+   hint.textContent=(tip?'先端':'全体')+' '+(u.paint?.painted||0)+'% ／ 目標 '+(tip?65:70)+'%　'+
+    '左・中央・右 '+(u.paint?.zones||[0,0,0]).join(' / ')+'%（各'+(tip?42:50)+'%以上）'+
+    (u.paint?.outside>=20?'　はみ出しを「戻す」で直します。':'')
+   return
+  }
+  if(st.type==='art'){hint.textContent=u.changed?'アートを固定しました。':'下のアート欄で最後の手順まで進めます。';return}
   if(drawing(st))hint.textContent=u.changed?'操作を反映しました。確認して進めます。':st.type==='file'?'先端を横になぞって削ります。':'模型の表面に描くと次へ進めます。'
  }
  function drawControls(){
@@ -191,7 +200,17 @@ export function controller(api){
    case 'seat':
     slider('密着','seat',0,100,'%',()=>repaint())
     tag('small','横から確認し、100%まで下ろします。',box);break
-   case 'inspect':views(st.v);break
+   case 'inspect':
+    views(st.v)
+    if(!u.inspection.ok&&u.inspection.valid){
+     button('段差をならして再確認',()=>{
+      levelSurface(a,u.inspection)
+      u.inspection=inspectProfile(a,s.c);u.seen=[]
+      repaint();drawControls()
+     },box)
+     tag('small','模型の補助機能です。前の工程に戻って自分で調整することもできます。',box)
+    }
+    break
    case 'light':case 'wait':case 'release':{
     let btn=button(st.type==='light'?'模型に照射する':st.type==='release'?'型を取り外す':'経過を再現する',()=>{
      if(st.type==='release'){s.form=null;repaint()}
@@ -284,17 +303,13 @@ export function controller(api){
   const a=surfaceState(s.draft),b=surfaceState(s.start)
   s.u.changed=a.file!==b.file||a.layer!==b.layer||(a.parts!==b.parts&&!!(a.parts?.length||b.parts?.length))
   if(st.type==='art')s.u.changed=s.u.completedArt=!!(a.layer?.progress?.done&&a.layer.progress.id===st.art&&a.layer.progress.run==='course')
-  if(st.type==='paint'&&s.u.changed){
+  if((st.type==='paint'||st.type==='french')&&s.u.changed){
    // Compare visible coverage and thickness with the start of this layer.
    const mini=panel(24,42),g=mini.getContext('2d',{willReadFrequently:true})
    function read(source){g.clearRect(0,0,24,42);if(source)g.drawImage(source,0,0,24,42);return g.getImageData(0,0,24,42).data}
-   let l=read(a.layer),r=read(b.layer),n=0
-   for(let j=0;j<l.length;j+=4){
-    const texel=Math.floor(((j/96|0)+.5)*448/42)*256+Math.floor((j/4%24+.5)*256/24)
-    if([0,1,2,3].some(i=>Math.abs(l[j+i]-r[j+i])>1)||a.layer?.heightMap?.[texel]>(b.layer?.heightMap?.[texel]||0))n++
-   }
-   s.u.painted=Math.round(n/10.08);s.u.changed=s.u.painted>=70
-  }else if(st.type==='paint')s.u.painted=0
+   s.u.paint=paintStats(read(a.layer),read(b.layer),a.layer?.heightMap,b.layer?.heightMap,st.type==='french')
+   s.u.changed=s.u.paint.ok;mini.width=0
+  }else if(st.type==='paint'||st.type==='french')s.u.paint=null
   if(st.type==='paint')s.ink=api.ink()
   if(['art','french'].includes(st.type))s.detailInk=api.ink()
   statusUpdate()

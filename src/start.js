@@ -1,7 +1,7 @@
 import {atelier} from './atelier.js'
 import {applyOptics, optical} from './optics.js'
 import {specialTool} from './special.js'
-import {contact,stamp as sweep,mapping,isFace,cutFile,COUNT} from './contact.mjs'
+import {contact,stamp as sweep,mapping,isFace,cutFile,fileEdge,fileContact,COUNT} from './contact.mjs'
 import {instrument,mountTool,release} from './instruments.js'
 import {decorateNail,seat,conflict} from './jewels.js'
 import {rack} from './accessories.js'
@@ -14,7 +14,7 @@ import {makeRenderer} from './cpu.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
-import {forms,en,names,surface,shape} from './forms.mjs';
+import {forms,en,names,surface,shape,formNotes} from './forms.mjs';
 const $=id=>document.getElementById(id), buttons=id=>[...$(id).children], V=(...x)=>new T.Vector3(...x);
 const on=(id,k)=>buttons(id).forEach((b,i)=>{b.classList.toggle('on',i===k);b.setAttribute('aria-pressed',i===k)});
 const click=(id,f)=>buttons(id).forEach((b,i)=>b.onclick=()=>f(i,b));
@@ -183,7 +183,7 @@ function sync(){
  $('len').value=a.E;
  on('lengthChoices',[7,15,25,40].indexOf(a.E))
  $('totalLength').textContent=names[id]+'の全長の目安　'+(h.spec[id].L+a.E).toFixed(1)+' mm（削る前）'
- $('desc').textContent=forms[a.j];$('cname').textContent=labels[a.col];$('mm').textContent=a.E+' mm';
+ $('desc').textContent=forms[a.j];showShapeGroup(a.j>=10?1:0);$('formNote').textContent=formNotes[a.j];$('cname').textContent=labels[a.col];$('mm').textContent=a.E+' mm';
  $('title').textContent=['ネイルデザイン','爪の立体見本','施術デモ','自由施術'][mode];
  let p=h.spec[id];$('note').textContent=(mode===1||mode===3)?names[id]+'の自爪幅 '+p.W+' mm ・ 横断面の半径 '+p.R+' mm。ドラッグで裏側まで確認できます。':(all?'5本をまとめて変更します。指を選ぶと1本ずつ変えられます。':names[id]+'だけを変更します。爪をタップすると、その指に切り替わります。')+' ドラッグで回転、ピンチで拡大できます。';
  let whole=mode===0;
@@ -201,6 +201,7 @@ function cleanDemo(){
 let editedCap
 function show(reset=true){
  if(editedCap){updateCap(...editedCap);editedCap=null}
+ pts.clear();down=null;prev=0
  let h=getHand();if(!h)return;
  $('film').textContent='';stroke=null;history=[];future=[];release(handle);handle=null;turn=false;align=anchor=false;cursor={u:grip>0?.76:.24,v:.45};alignPlaced=false;artMode=false;partsMode=false;rackUI.reset();cleanDemo();dispose(solo);solo=null;
  Object.values(hands).forEach(a=>{a.root.visible=(a===h&&(mode!==1));a.caps.forEach(n=>{if(n)n.visible=true})});
@@ -231,14 +232,22 @@ click('lr',k=>{bend=want=0;Object.values(hands).forEach(h=>h.mixer.setTime(0));c
 click('lengthChoices',i=>update({E:[7,15,25,40][i]}))
 $('len').oninput=e=>update({E:+e.target.value});
 list('colors',labels,col=>update({col}));buttons('colors').forEach((b,i)=>{b.setAttribute('aria-label',labels[i]);b.textContent='';b.style.background=colors[i]})
+function showShapeGroup(group){
+ on('shapeTabs',group)
+ buttons('shapes').forEach((b,i)=>b.hidden=Math.floor(i/10)!==group)
+}
+click('shapeTabs',showShapeGroup)
 list('shapes',forms,j=>update({j}));buttons('shapes').forEach((b,j)=>{
  let points=[],p={L:12,W:10.25,R:7.65};
  for(let i=0;i<=40;i++)points.push(surface(p,j,11,-1,i/40));
  for(let i=0;i<=40;i++)points.push(surface(p,j,11,i/20-1,1));
  for(let i=40;i>=0;i--)points.push(surface(p,j,11,1,i/40));
  for(let i=40;i>=0;i--)points.push(surface(p,j,11,i/20-1,0));
+ const endView=Array.from({length:33},(_,i)=>surface(p,j,11,i/16-1,.95))
+ const apex=endView[16][2]
+ const profile=endView.map(([x,,z])=>(x*1.25+10).toFixed(2)+','+(27+apex-z).toFixed(2)).join(' ')
  let coords=points.map(([x,y])=>(x*1.3+10).toFixed(2)+','+(25-y).toFixed(2)).join(' ');
- b.innerHTML='<svg viewBox="0 0 20 27"><defs><linearGradient id="g'+j+'"><stop stop-color="#c47480"/><stop offset=".29" stop-color="#f9cdd0"/><stop offset=".63" stop-color="#dfa4aa"/><stop offset="1" stop-color="#bf7886"/></linearGradient></defs><polygon points="'+coords+'" fill="url(#g'+j+')" stroke="#ad6775" stroke-width=".45"/></svg><span>'+['スクエア','角丸スクエア','ラウンド','オーバル','ポイント','アーモンド','スティレット','コフィン','リップ形','フレア'][j]+'</span>';b.setAttribute('aria-label',forms[j]);b.title=forms[j]
+ b.innerHTML='<svg viewBox="0 0 20 34"><defs><linearGradient id="g'+j+'"><stop stop-color="#c47480"/><stop offset=".29" stop-color="#f9cdd0"/><stop offset=".63" stop-color="#dfa4aa"/><stop offset="1" stop-color="#bf7886"/></linearGradient></defs><polygon points="'+coords+'" fill="url(#g'+j+')" stroke="#ad6775" stroke-width=".45"/><polyline points="'+profile+'" stroke="#973c5a" stroke-width=".95" fill="none" stroke-linecap="round"/></svg><span>'+forms[j]+'</span>';b.setAttribute('aria-label',forms[j]);b.title=forms[j]
 });
 $('wire').onclick=()=>{wire=!wire;scene.traverse(n=>{if(n.userData.w)n.visible=wire});sync()};
 $('pose').onclick=()=>{if(view===4)aim();want=want?0:1;sync()};
@@ -264,7 +273,12 @@ stage.onpointermove=e=>{
  let dx=e.x-a.x,dy=e.y-a.y;if(down&&Math.hypot(e.x-down.x,e.y-down.y)>4)down=null;
  pivot.quaternion.premultiply(new T.Quaternion().setFromEuler(new T.Euler(dy*.009,dx*.009,0))).normalize();on('viewbar',-1);render=true
 }
-document.addEventListener('visibilitychange',()=>{stamp=performance.now();render=true});
+function cancelPointers(){
+ if(stroke)cancelTouch()
+ pts.clear();down=null;prev=0
+}
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelPointers();stamp=performance.now();render=true})
+window.addEventListener('blur',cancelPointers)
 renderer.domElement.addEventListener('webglcontextrestored',()=>{render=true});
 stage.onlostpointercapture=stage.onpointercancel=e=>{pts.delete(e.pointerId);down=null};
 stage.onpointerup=e=>{
@@ -349,10 +363,17 @@ function hold(i){
  render=true
 }
 click('grip',hold);click('demoGrip',hold)
+function revealArt(){
+ if(!artMode||mode!==3)return
+ const box=document.querySelector('aside'),panel=$('artPanel')
+ const y=panel.getBoundingClientRect().top-box.getBoundingClientRect().top
+ const end=$('artGuide').getBoundingClientRect().bottom-box.getBoundingClientRect().top
+ if(end>box.clientHeight-8||y<0)box.scrollTop+=y-8
+}
 click('studioMode',i=>{
  if(desk.lock()&&i!==2)return
  partsMode=i===1;artMode=i===2;turn=false;alignPlaced=align=anchor=false
- syncWorkbench()
+ syncWorkbench();revealArt()
 })
 $('hoverOnly').onclick=()=>{align=!align;alignPlaced=false;anchor=!align;turn=false;syncWorkbench()}
 function syncWorkbench(){
@@ -414,6 +435,24 @@ function pointerRay(){
  ray.setFromCamera(new T.Vector2(cursor.u*2-1,1-2*cursor.v),camera)
  return ray
 }
+// On shared triangle edges rounding can lose both adjacent intersections.
+// A retry on both sides is restricted to sub-micron gaps inside the visible face.
+function hitNail(ray){
+ const hit=ray.intersectObject(solo,false)[0]
+ if(hit)return hit
+ const origin=ray.ray.origin
+ let first
+ const x=origin.x,y=origin.y
+ try{
+  for(const sign of [1,-1]){
+   origin.x=x+sign*1e-8;origin.y=y+sign*4e-9
+   const near=ray.intersectObject(solo,false)[0]
+   if(!isFace(near))return
+   if(first&&first.point.distanceTo(near.point)<1e-6)return first
+   first=near
+  }
+ }finally{origin.set(x,y,origin.z)}
+}
 function positionTool(){
  const ring=$('footprint'),act=guideUI.gesture(),focus=$('partFocus')
  focus.hidden=true
@@ -433,7 +472,7 @@ function positionTool(){
   return
  }
  makeTool()
- const ray=pointerRay(),inside=isFace(ray.intersectObject(solo,false)[0])
+ const ray=pointerRay(),inside=isFace(hitNail(ray))
  const foot=stroke?.foot||footprint(),scale=stage.clientHeight/(camera.top-camera.bottom)/1000
  const angle=tool===6&&act==='draw'?+$('fileAngle').value:+$('angle').value
  mountTool(handle,ray.ray.origin,foot,grip,angle,artMode?$('aColor').value:ink)
@@ -443,7 +482,10 @@ function positionTool(){
  ring.className=[inside?'':'out',align?'aim':'',tool===6&&act==='draw'?'file':''].join(' ')
  Object.assign(ring.style,{left:cursor.u*100+'%',top:cursor.v*100+'%',width:foot.rx*2*scale+'px',height:foot.ry*2*scale+'px'})
  const size=foot.diameter.toFixed(2)+' mm'
- const prefix=align?'位置合わせ中 ・ 塗布なし':anchor?'次のドラッグはこの位置から':inside?'爪の上':'爪の外 ・ 塗布なし'
+ const filing=tool===6&&act==='draw'&&!artMode
+ const touch=filing&&inside&&fileEdge(solo.geometry.attributes.position,solo.matrixWorld.elements).some(q=>fileContact(q,[(ray.ray.origin.x-solo.matrixWorld.elements[12])*1000,(ray.ray.origin.y-solo.matrixWorld.elements[13])*1000],foot))
+ if(filing)ring.classList.toggle('out',!touch)
+ const prefix=align?'位置合わせ中 ・ 塗布なし':anchor?'次のドラッグはこの位置から':filing?(touch?'先端に接触':'先端から離れています'):inside?'爪の上':'爪の外 ・ 塗布なし'
  const txt=artMode&&desk.tool()==='magnet'?(+$('gap').value?'非接触 ・ ':'接触 ・ 停止中　')+$('axis').value+'°　距離 '+$('gap').value+' mm':prefix+'　'+(act==='light'?'反射位置':tool===6&&act==='draw'?'削り幅 ': '接触幅 ')+(act==='light'?'':size)
  if($('contactStatus').textContent!==txt)$('contactStatus').textContent=txt
 }
@@ -466,10 +508,19 @@ function sheet(){
  let a=document.createElement('canvas');a.width=512;a.height=896;return a
 }
 document.addEventListener('pointerdown',e=>{
- if(stroke&&!stage.contains(e.target))finishStroke()
+ if(stroke&&!stage.contains(e.target))cancelTouch()
 },true)
-function snapshot(){return {file:work().file,layer:work().layer,parts:work().parts}}
-function restore(s){work().file=s.file;work().parts=s.parts;$('film').textContent='';commitLayer(s.layer);if(artMode){turn=desk.completed();if(!turn)aim(0,false);refreshTools()}if(partsMode)rackUI.refresh()}
+function snapshot(){
+ const {file,layer,parts,artBase,chosen,seq}=work()
+ return {lighting:desk.capture(),file,layer,parts,artBase,chosen,seq}
+}
+function restore({file,layer,parts,artBase,chosen,seq,lighting}){
+ Object.assign(work(),{file,parts,artBase,chosen,seq})
+ $('film').textContent=''
+ commitLayer(layer)
+ if(artMode){turn=desk.completed();if(!turn)aim(0,false);desk.restore(lighting);refreshTools()}
+ if(partsMode)rackUI.refresh()
+}
 function saveState(){
  history.push(snapshot());if(history.length>15)history.shift();future=[];refreshTools()
 }
@@ -478,7 +529,7 @@ function commitLayer(layer){
 }
 $('undo').onclick=()=>{if(history.length){future.push(snapshot());restore(history.pop())}}
 $('redo').onclick=()=>{if(future.length){history.push(snapshot());restore(future.pop())}}
-$('clearArt').onclick=()=>{$('film').textContent='';saveState();commitLayer(null)}
+$('clearArt').onclick=()=>{$('film').textContent='';saveState();delete work().artBase;commitLayer(null)}
 for(let key of ['force','angle']){
  const el=$(key);el.oninput=()=>{$(key+'Val').textContent=el.value+(key==='force'?'%':'°');render=true};el.oninput()
 }
@@ -496,7 +547,7 @@ function filmLayer(field,old,color,passes,reuse){
  let c=mask.getContext('2d'),pixels=c.createImageData(256,448),rgb=color.slice(1).match(/../g).map(x=>parseInt(x,16))
  let height=layer.heightMap??=new Uint16Array(count)
  for(let i=0;i<count;i++){
-  let prior=old?.heightMap?.[i]||0,add=Math.min(600-prior,field[i])
+  let prior=old?.heightMap?.[i]||0,add=Math.min(Math.max(0,2400-prior),field[i])
   height[i]=Math.round(prior+add)
   let j=4*i
   pixels.data[j]=rgb[0];pixels.data[j+1]=rgb[1];pixels.data[j+2]=rgb[2];pixels.data[j+3]=255*absorb(add)
@@ -543,20 +594,12 @@ function paintTexels(from,to,film){
  }
  return true
 }
-function fileStroke(hit,xy,prev,travel){
- const p=getHand().spec[id],s=work(),g=solo.geometry,m=solo.matrixWorld.elements
- const edge=g.attributes.position,proj=[],k0=49*54
- let nearest=Infinity,depth=0
- for(let k=0;k<49;k++){
-  const i=k+k0
-  proj[k]=(edge.getX(i)*m[0]+edge.getY(i)*m[4]+edge.getZ(i)*m[8])*1000
-  const delta=Math.abs(hit.uv.x-g.attributes.uv.getX(i))
-  if(delta<nearest){nearest=delta;depth=g.attributes.uv.getY(i)}
- }
- if((hit.uv.y-depth)*(p.L+s.E)>2.8){stroke.prevXY=null;return}
- if(!prev||!travel)return
+function fileStroke(xy,prev){
+ const p=getHand().spec[id],s=work()
+ if(!prev)return
+ const rim=fileEdge(solo.geometry.attributes.position,solo.matrixWorld.elements)
  stroke.file??=s.file?.slice()||new Float32Array(49)
- if(!cutFile(stroke.file,proj,prev[0],xy[0],travel,stroke.foot,+$('fileAngle').value*Math.PI/180,+$('force').value/100,+$('grit').value,s.E))return
+ if(!cutFile(stroke.file,rim,prev,xy,stroke.foot,+$('fileAngle').value*Math.PI/180,+$('force').value/100,+$('grit').value,s.E))return
  stroke.mark=true;$('film').textContent='最大 −'+Math.max(...stroke.file).toFixed(2)+' mm'
  let next=cap(p,{...s,file:stroke.file},false,solo.material)
  solo.geometry.dispose();solo.geometry=next.geometry
@@ -570,7 +613,7 @@ function trace(e){
  const str=stroke;str.pointer=e
  const active=pointerCursor(e,str)
  if(str.action==='aim'){alignPlaced=true;return}
- const ray=pointerRay(),hit=active?ray.intersectObject(solo,false)[0]:null
+ const ray=pointerRay(),hit=active?hitNail(ray):null
  if(str.action==='parts'){rackUI.trace(str,ray,isFace(hit)?hit:null,e);return}
  if(!isFace(hit)&&active&&str.action==='art'&&desk.tool()==='magnet'){
   const p=getHand().spec[id],l=solo.worldToLocal(ray.ray.origin.clone().setZ(0))
@@ -579,7 +622,6 @@ function trace(e){
   return
  }
  if(!isFace(hit)){if(str.action==='art'&&str.p)str.left=true;str.last=null;str.prevXY=null;str.foot=null;return}
- if(str.left)return
  const x=hit.uv.x*512,y=hit.uv.y*896
  const mat=solo.matrixWorld.elements,g=solo.geometry
  const xy=[(hit.point.x-mat[12])*1000,(hit.point.y-mat[13])*1000]
@@ -596,10 +638,10 @@ function trace(e){
    const surf=(w,t)=>surface(p,a.naturalBase?2:a.j,a.E,w,t,!a.naturalBase)
    const width=Math.max(1,surf(1,v)[0]-surf(-1,v)[0]),span=Math.max(1,surf(u,1)[1]-surf(u,0)[1])
    const factor=desk.tool()==='spray'?.25+.015*+$('sprayGap').value:1
-   desk.paint(str,{x,y,rx:512*f.rx/width/factor,ry:896*f.ry/span/factor,force:film.force,speed:str.speed})
+   desk.paint(str,{x,y,breakBefore:!!str.left,rx:512*f.rx/width/factor,ry:896*f.ry/span/factor,force:film.force,speed:str.speed});str.left=false
    return
  }
- if(str.action==='draw'&&tool===6){fileStroke(hit,xy,prev,mm);return}
+ if(str.action==='draw'&&tool===6){fileStroke(xy,prev);return}
  if(str.action==='draw'&&tool===2&&str.mark)return
  str.map??=mapping(g.attributes.position.array,g.attributes.uv.array,g.index.array,mat)
  if(str.action==='rub'){
@@ -698,11 +740,17 @@ stage.addEventListener('pointermove',e=>{
  else if(!stroke&&!anchor&&!alignPlaced&&!turn&&!partsMode&&mode===3&&!pts.size&&!e.buttons&&e.pointerType!=='touch')pointerCursor(e)
 },true)
 for(let ev of ['pointerup','pointercancel','lostpointercapture'])stage.addEventListener(ev,e=>{if(stroke?.id!==e.pointerId)return
- if(ev==='pointerup')finishStroke()
+ if(ev==='pointerup'){
+  const prev=stroke.pointer
+  if(e.clientX!==prev.clientX||e.clientY!==prev.clientY)trace(e)
+  finishStroke()
+ }
  else{cancelTouch()}},true)
 
 function cancelTouch(){
  const str=stroke;stroke=null
+ cancelAnimationFrame(str.pending)
+ if(str.preview)str.preview.width=0
  if(str.base)str.base.width=0
  if(str.action==='rub')guideUI.rollback(str)
  else if(str.action==='parts')rackUI.cancel(str)
@@ -780,10 +828,10 @@ guideUI=controller({
  note,hand:()=>buttons('modes')[0].click(),view:v=>buttons('viewbar')[v].click(),
  tool:(i,t,w)=>{if(t)ink=t;buttons('tools')[i]?.click();if(i===6)$('file').click();if(w){$('width').value=w;refreshTools()}},
  ink:()=>ink,setInk:t=>{ink=t;refreshTools()},render:()=>render=true,
- size,syncWorkbench,fit:()=>aim(view,false),inParts:()=>partsMode,busy:()=>!!stroke
+ size,syncWorkbench,revealArt,fit:()=>aim(view,false),inParts:()=>partsMode,busy:()=>!!stroke
 })
 desk=atelier({
- active:()=>mode===3&&artMode,work,job:guideUI.job,solo:()=>solo,key:()=>side+id,live:s=>stroke===s,
+ conflict:parts=>conflict(solo.geometry,parts),active:()=>mode===3&&artMode,work,job:guideUI.job,solo:()=>solo,key:()=>side+id,live:s=>stroke===s,
  save:saveState,commit:commitLayer,render:()=>render=true,sync:syncWorkbench,
  remount:()=>{dispose(solo);mountSolo();makeTool();render=true},
  light:(a,flash)=>{const t=a*Math.PI/180;light.position.set(-3*Math.cos(t)-4*Math.sin(t),4*Math.cos(t)-3*Math.sin(t),6);light.intensity=flash?2.08:1.62;render=true},
@@ -792,8 +840,9 @@ desk=atelier({
 })
 $('quickArt').onclick=()=>{
  mode=3;fullHand=false;show()
- if(!guideUI.session())buttons('studioMode')[2].click()
  document.querySelector('aside').scrollTop=0
+ if(!guideUI.session())buttons('studioMode')[2].click()
+ revealArt()
 }
 changeSide('R');requestAnimationFrame(run)
 const normstr=t=>t.normalize('NFKC').toLowerCase().replaceAll(/\s/g,'');
