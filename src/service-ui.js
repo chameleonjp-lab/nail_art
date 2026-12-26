@@ -1,4 +1,4 @@
-import {alternatives,groups,keys,digitName,courses,methods,issues,arts,options,labels} from './service.mjs'
+import {alternatives,menu as groups,keys,digitName,catalog as courses,maintenance,methods,issues,arts,options,labels} from './service.mjs'
 const $=id=>document.getElementById(id)
 const dialog=$('serviceDlg'),body=$('svcBody')
 export function tag(name,text='',parent=body,cls=''){
@@ -19,7 +19,7 @@ export function open(title){
 }
 export function close(){dialog.close()}
 $('svcClose').onclick=close
-export function pick(key,start,has,existing){
+export function pick(key,start,has,existing,removal){
  const choose=()=>{
   open('施術コース')
   tag('p',digitName(key)+'に施術します。途中で中止すると、開始前の状態に戻ります。')
@@ -43,7 +43,7 @@ export function pick(key,start,has,existing){
   }
   tag('h3',digitName(key)+'　'+courses[i][1])
   tag('p',courses[i][2]);tag('small',courses[i][4])
-  if(i>=16&&!has){tag('p','材料の付いている指を選んでください。自爪への施術が終わった後も選べます。',body,'issue');return}
+  if(maintenance(i)&&!has){tag('p','材料の付いている指を選んでください。自爪への施術が終わった後も選べます。',body,'issue');return}
   let v=0,art=1,second=null
   if(i===7){
    const remaining=keys.filter(k=>k!==key&&!existing(k))
@@ -58,10 +58,14 @@ export function pick(key,start,has,existing){
   if(options[i]){
    let off=i===17||i===16,arr=options[i]
    if(off){arr=['材料を選択（不明なら中止）',...arr];v=-1}
-   select(labels[i],arr,j=>{v=j-Number(off);go.disabled=v<0})
+   const choose=select(labels[i],arr,j=>{v=j-Number(off);go.disabled=v<0||!!(i===17&&removal&&!removal.includes(v))})
+   if(i===17&&removal){
+    for(let k=1;k<arr.length;k++)choose.options[k].disabled=!removal.includes(k-1)
+    tag('p',removal.length?'この指で練習した材料に合う方法は「'+removal.map(v=>options[17][v]).join('」「')+'」です。':'この指には取り外す材料の記録がありません。')
+   }
   }
-  tag('p',i<16?'新しい自爪から練習します。確定すると対象の指の仕上がりが置き換わります。':'選んだ指の現在の仕上がりを使います。材料の種類は自動判定されません。')
-  const go=button('この内容で始める',()=>{if(v<0)return;close();start(i,v,art,second)},body,'primary svgo');go.disabled=v<0
+  tag('p',!maintenance(i)?'新しい自爪から練習します。確定すると対象の指の仕上がりが置き換わります。':'選んだ指の現在の仕上がりを使います。材料の種類は自動判定されません。')
+  const go=button('この内容で始める',()=>{if(v<0||i===17&&removal&&!removal.includes(v))return;close();start(i,v,art,second)},body,'primary svgo');go.disabled=v<0
   tag('small','模型による練習です。実物の照射や乾燥の時間、除去の条件は使用製品の指示に従ってください。')
  }
  choose()
@@ -78,7 +82,7 @@ export function info(s,st){
  if(st.art){tag('h3',arts[st.art][1]);arts[st.art].slice(2).forEach(t=>tag('p',t))}
  st.notes?.forEach(txt=>tag('p',txt))
  st.p.forEach(p=>method(p))
- const related=st.p.flatMap(p=>alternatives[p]||[])
+ const related=st.p.flatMap(p=>alternatives[p]||[]).filter(p=>!s.steps.some(v=>v.p.includes(p)))
  if(related.length){
   const alt=tag('details');tag('summary','関連する別の手順を見る',alt)
   tag('small','比較用の手順です。今回の工程には含めません。',alt)
@@ -110,6 +114,8 @@ export function record(key,s,onNext,onHand){
  tag('h3',courses[s.c][0]+(options[s.c]?' ／ '+options[s.c][s.v]:''))
  if(s.c===7)tag('p',arts[s.art][1])
  tag('p',courses[s.c][3])
+ const routes=(s.draft.cap?s.draft:s.draft.natural)?.removal
+ if(routes?.length)tag('p','この指のオフ練習は「'+routes.map(i=>options[17][i]).join('」「')+'」から選べます。')
  if(s.target)button(digitName(s.target)+'の施術へ',()=>{close();onNext()},body,'primary svgo')
  else button('手全体で確認する',()=>{close();onHand()},body,'primary svgo')
  button('自由施術に戻る',close)

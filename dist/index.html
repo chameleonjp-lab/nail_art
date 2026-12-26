@@ -1,4 +1,4 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Nail Studio ｜ 手と爪の立体アトラス</title><link rel="stylesheet" href="style.css"><meta name="theme-color" content="#fcf9f8"></head>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Nail Studio ｜ 手と爪の立体アトラス</title><link rel="stylesheet" href="style.css?v=8"><meta name="theme-color" content="#fcf9f8"></head>
 <body><header><div class="logo"><svg viewBox="0 0 38 38" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M18 32C7 30 3 20 5 12c9 2 13 8 13 20Zm2 0c11-2 15-12 13-20-9 2-13 8-13 20ZM13 16C13 10 16 5 19 3c3 2 6 7 6 13M19 11v15"/></svg>Nail Studio</div>
 <nav id="modes" aria-label="表示モード"><button class="on">手のモデル</button><button>爪のモデル</button><button>施術デモ</button><button>自由施術</button></nav>
 <div class="tools"><button id="openbook"><i data-icon="book"></i>図鑑</button><button id="reset" aria-label="初期状態に戻す"><i data-icon="reset"></i><span>リセット</span></button></div></header>
@@ -23,7 +23,19 @@
 <p id="serviceAlert" role="status"></p>
 </div></div>
 <div id="studio" hidden>
-<div id="studioMode" class="seg"><button>筆・ヤスリ</button><button>立体パーツ</button><button>アート 44</button></div>
+<div id="studioMode" class="seg"><button>筆・ヤスリ</button><button>立体パーツ</button><button>アート 44</button><button>シール</button></div>
+<div id="sealPanel" hidden>
+<div class="line">
+<select id="sealType" aria-label="シールの種類"><option value="water">水転写</option><option value="sticker">粘着式</option><option value="gel">半硬化ジェル</option></select>
+<select id="sealMotif" aria-label="柄を選ぶ"><option>花</option><option>葉</option><option>月</option></select>
+<button id="sealAgain">やり直す</button>
+</div>
+<div id="sealHelp"><b id="sealCount"></b><p id="sealGuide" role="status"></p></div>
+<canvas id="sealTray" width="640" height="184" aria-label="シールの準備台"></canvas>
+<div class="line" id="sealAngleRow" hidden><label for="sealAngle">柄の向き</label><input id="sealAngle" type="range" min="-180" max="180" step="5" value="0"><output id="sealDeg"></output></div>
+<button id="sealNext" class="primary" hidden>位置を決定</button>
+<p class="small">時間と厚みは練習用です。固定前に指や道具を切り替えると、貼る前の状態に戻ります。</p>
+</div>
 <div id="artPanel" hidden>
 <div class="artTop"><select id="recipe" aria-label="アートを選択"></select><button id="sample">見本を試す</button></div>
 <div id="artGuide"><canvas id="artTrace" width="112" height="196" aria-label="筆の通り道"></canvas>
@@ -47,7 +59,15 @@
 <p>爪をタップして配置し、指で動かします。点線で囲んだパーツは種類・色・サイズ・角度を変更できます。別の飾りを足すときは「新しく置く」を選びます。</p>
 </div>
 <div class="line" id="editRow"><button id="ink" class="primary"><span></span>筆の色を調整</button><button id="rotate">回転</button><button id="undo">戻す</button><button id="redo">進む</button></div>
-<div id="paintKit"><div id="tools"></div>
+<div id="paintKit"><button id="dToggle" aria-controls="dPanel" aria-expanded="false" hidden>電動マシン</button>
+<div id="dPanel" hidden>
+<div class="line"><button id="dFilm">練習膜を塗る</button><button id="dRemove">膜を外す</button></div>
+<div class="line"><label for="dHead">先端</label><select id="dHead"></select></div>
+<div class="line"><span>方向</span><div class="seg" id="dDir"><button>正転</button><button>逆転</button></div></div>
+<div class="line"><span>速度</span><div class="seg" id="dSpeed"><button>低</button><button>中</button><button>高</button></div></div>
+<div class="line"><button id="dHold">左手で支える</button><button id="dPower" class="primary">回転開始</button></div>
+<p id="dNote" role="status"></p><small>模型用の速度と削り量です。練習膜は120 µmです。「膜を外す」で元の仕上がりに戻ります。膜がないときは厚みのある塗布層だけを削ります。</small>
+</div><div id="tools"></div>
 <div class="line"><button id="file">ヤスリ</button><button id="scope">手全体</button><small>2本指で移動・拡大</small></div>
 <div id="filing" hidden><div class="line"><label for="grit">粗さ</label><select id="grit"><option value=".095">粗め</option><option value=".055" selected>標準</option><option value=".022">細かめ</option></select><label for="fileAngle">角度</label><input type="range" min="10" max="90" value="55" id="fileAngle"></div>
 <p class="small">楕円が実線になるように付け爪の先端に重ねて、左右になぞります。形・長さを選び直すと削った形が戻ります。</p></div>
@@ -60,7 +80,7 @@
 <div class="line"><label for="angle">角度</label><input type="range" id="angle" min="10" max="90" value="35"><output id="angleVal"></output></div>
 <p class="small">平筆・細筆は、ゆっくり動かすほど厚く、強く押すほど広く薄く塗れます。角度は爪の面から測ります。指では設定値、対応ペンでは筆圧も使います。速度と一筆の中心厚は模型上の推定値です。</p></details>
 <p class="small">自爪には薄い下地を重ねます。ヤスリは付け爪専用です。別の色を重ねるときは筆の色を変更。「位置合わせ」で筆先を置き、「ここから描く」を押します。指を置き直しても、合わせた位置から描き始められます。</p></div></div>
-<div id="style"><button id="quickArt">磁石・ジェル・アート 44種</button><div id="wear" class="seg"><button>自爪</button><button class="on">付け爪</button></div>
+<div id="style"><button id="quickArt">磁石・ジェル・アート 44種</button><div id="quickPractice" aria-label="施術を始める"><button>施術コース</button><button>電動マシン</button><button>シール</button></div><div id="wear" class="seg"><button>自爪</button><button class="on">付け爪</button></div>
 <button id="mixBase" class="primary">ベースを調色 ・ 写真から色を選ぶ</button><section id="config"><div class="line"><h2>爪の形 20種</h2><output id="desc"></output></div><div id="shapeTabs" class="seg" aria-label="形のグループ"><button>基本の形</button><button>派生形・立体形</button></div><div id="shapes"></div><p id="formNote" class="small"></p>
 <div class="line space"><label for="len">延長する長さ</label><input type="range" id="len" min="3" max="40" step="0.5" value="7"><output id="mm"></output></div><div id="lengthChoices"><button>7 mm</button><button>15 mm</button><button>25 mm</button><button>40 mm</button></div><p id="totalLength"></p></section>
 <section id="paint"><div class="line"><h2>カラー</h2><output id="cname"></output></div><div id="colors"></div>
@@ -85,4 +105,4 @@
 <p>色 A か B を選び、下のパレットで色を入れ替えます。</p><div id="tray"></div>
 <p>写真や色番号から近い2色と割合を自動で探します。光の吸収と散乱を3色で近似します。色差は0に近いほど画面の目標色に近くなります。撮影時の照明や顔料によって、実物のジェルの発色とは異なります。</p></div></dialog>
 <dialog id="book"><div class="btop"><div class="line"><h1>ネイル図鑑</h1><button id="close" aria-label="閉じる">×</button></div><input id="search" type="search" placeholder="技法・形・道具を検索" aria-label="図鑑を検索"><div id="filters" class="seg"><button class="on">爪の形</button><button>技術・アート</button><button>器具・材料</button><button>安全</button></div></div><div id="items"></div></dialog>
-<script src="./studio.js"></script></body></html>
+<script src="./studio.js?v=8"></script></body></html>

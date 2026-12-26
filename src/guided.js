@@ -1,8 +1,11 @@
+import {removalChoices,residue,excludeFiled} from './aftercare.mjs'
+import {careStatus,removalMap} from './handspa.js'
+import {structural,doseOK,curveOK,inspectAs,smileAt} from './structure.mjs'
 import {fitCheck,inspectProfile,levelSurface,paintStats} from './inspection.mjs'
 import {careControls,careHint,formBoard,surfacePreview,seatPreview} from './care3d.mjs'
 import {dip} from './care.mjs'
 import * as T from 'three'
-import {courses,arts,issues,digitName,options,begin,initStep,advance,back,clone,ready,surfaceState} from './service.mjs'
+import {catalog as courses,maintenance,arts,issues,digitName,options,begin,initStep,advance,back,clone,ready,surfaceState} from './service.mjs'
 import {makePass,panel} from './treatment.mjs'
 import {pick,info,problems,confirmAbort,record,button,tag,select} from './service-ui.js'
 import {forms,bow,MAX_LENGTH} from './forms.mjs'
@@ -76,7 +79,7 @@ export function controller(api){
   pick(key(),(i,v,art,target)=>{
    create(i,v,art,target)
    api.beginMode()
-  },!!(src.cap||src.natural?.layer||src.natural?.parts?.length),k=>sessions.has(k)||[...sessions.values()].some(s=>s.target===k))
+  },!!(src.cap||src.natural?.layer||src.natural?.parts?.length),k=>sessions.has(k)||[...sessions.values()].some(s=>s.target===k),(src.cap?src:src.natural)?.removal)
  }
  $('chooseService').onclick=choose
  $('fromDemo').onclick=()=>{if(sessions.has(key()))api.beginMode();else choose()}
@@ -112,8 +115,13 @@ export function controller(api){
   locked=true;setTimeout(()=>{locked=false;statusUpdate()},250)
   if(status==='finish'){
    let k=key()
+   const finished=surfaceState(s.draft)
+   if(s.c!==17){
+    finished.removal=removalChoices(s.c,s.v)
+    finished.sheetKind=finished.sheetBase=null
+   }
    s.draft.lastService={name:courses[s.c][0],material:options[s.c]?.[s.v]||'',art:s.c===7?arts[s.art][1]:''}
-   if(s.c<16&&s.draft.cap)s.draft.natural=null
+   if(!maintenance(s.c)&&s.draft.cap)s.draft.natural=null
    api.commit(s.draft);sessions.delete(k)
    if(s.target&&!sessions.has(s.target))create(7,0,s.art,null,s.target)
    redraw()
@@ -133,6 +141,12 @@ export function controller(api){
   if(u.blocked)return
   let hint=$('jobStatus')
   if(!hint)return
+  if(st.type==='slice'){
+   const b=$('sliceBead')
+   b.disabled=!doseOK(u.dose)||u.cut===u.dose
+   hint.textContent=!doseOK(u.dose)?'模型の目安は30〜75%です。':b.disabled?'切り分けました。':'量が決まったら、へらで切り分けます。'
+  }
+  if(st.type==='curve')hint.textContent=curveOK(u.left,u.right)?'両側の丸みがそろいました。':'左右の差 '+Math.abs(u.left-u.right)+'　両側から均等に調整します。'
   if(st.type==='fit')hint.textContent=fitCheck(st,u)||(st.kind==='form'?'幅・傾き・切り込み・巻き込みが合いました。':'幅と傾きが合いました。')
   if(st.type==='inspect')hint.textContent=st.v.map(v=>['正面','側面','先端','裏側'][v]+(u.seen.includes(v)?' ✓':' 未確認')).join('　')+
    (u.inspection.ok?'':' ／ '+u.inspection.faults+'。調整して再確認してください。')+
@@ -140,6 +154,16 @@ export function controller(api){
   if(st.type==='rub'){$('completePass').disabled=u.cover<55||u.cover>=100;$('completePass').textContent=u.cover<55?'55%から残りを仕上げられます':u.cover>=100?'全面を仕上げました':'残りを仕上げる'}
   if(st.type==='rub')hint.textContent='作業範囲 '+u.cover+'%　目標 '+st.minimum+'%'+(u.cover>=st.minimum&&u.cover<100?'　残りは次の工程で仕上げます。':'')
   careHint(st,s,pass,hint,$('completePass'))
+  careStatus(st,s,hint,pass,api)
+  if(structural(st.effect)){
+   $('completePass').hidden=true
+   const q=u.profile||pass.analysis(),direct=st.effect==='direct'
+   hint.textContent=u.loaded!==(direct?1:2)?(direct?'専用液を筆に含ませてください。':u.loaded?'粉を取って玉を作ります。':'先に液を含ませてください。'):
+    direct&&!q.placed?'中央の帯からスタートします。':
+    '作業範囲 '+q.percent+'% ／ 目標 '+st.minimum+'%　左・中央・右 '+q.zones.join(' / ')+'%（各70%以上）　'+
+    (direct?'中央の帯':'境の弧')+' '+q.seam.join(' / ')+'%（各85%以上）'+(!q.moved?'　筆を滑らせて広げます。':'')
+   return
+  }
   if(st.type==='paint'||st.type==='french'){
    const tip=st.type==='french'
    hint.textContent=(tip?'先端':'全体')+' '+(u.paint?.painted||0)+'% ／ 目標 '+(tip?65:70)+'%　'+
@@ -185,6 +209,19 @@ export function controller(api){
    arr.forEach(v=>button(['正面','側面','先端','裏側'][v]+'を見る',()=>api.view(v),row))
   }
   switch(st.type){
+   case 'slice':{
+    slider('押し出す量','dose',0,100,'%',()=>{delete u.cut})
+    button('へらで切り分ける',()=>{if(doseOK(u.dose))u.cut=u.dose;statusUpdate()},box,'primary').id='sliceBead'
+    break
+   }
+   case 'curve':{
+    const bend=()=>{a.pinch={left:u.left,right:u.right};repaint()}
+    slider('左から押す','left',0,100,'%',bend)
+    slider('右から押す','right',0,100,'%',bend)
+    views([2,3])
+    tag('small','練習用の模型に限った操作です。先端から断面を確認できます。',box)
+    break
+   }
    case 'arch':
     slider('厚み','rise',5,60,' × 0.01㎜',()=>{a.rise=u.rise;a.peak=u.peak;repaint()})
     slider('頂点の位置','peak',30,70,'%',()=>{a.rise=u.rise;a.peak=u.peak;repaint()})
@@ -196,7 +233,9 @@ export function controller(api){
     select('形',forms,j=>{a.j=j;u.shape=j;repaint()},box,u.shape)
     slider('延長','length',3,MAX_LENGTH,' mm',()=>{a.E=u.length;repaint();api.fit()})
     slider('幅','width',85,115,'%',()=>repaint())
-    slider('傾き','tilt',-15,15,'°',()=>repaint());break
+    slider('傾き','tilt',-15,15,'°',()=>repaint())
+    if(st.smile)slider('弧の深さ','smile',20,75,'%',repaint)
+    break
    case 'seat':
     slider('密着','seat',0,100,'%',()=>repaint())
     tag('small','横から確認し、100%まで下ろします。',box);break
@@ -205,7 +244,7 @@ export function controller(api){
     if(!u.inspection.ok&&u.inspection.valid){
      button('段差をならして再確認',()=>{
       levelSurface(a,u.inspection)
-      u.inspection=inspectProfile(a,s.c);u.seen=[]
+      u.inspection=inspectProfile(a,inspectAs(s.c));u.seen=[]
       repaint();drawControls()
      },box)
      tag('small','模型の補助機能です。前の工程に戻って自分で調整することもできます。',box)
@@ -221,7 +260,21 @@ export function controller(api){
     if(st.type!=='release')tag('small','模型上の演出です。実際の時間・条件とは異なります。',box)
     break
    }
+   case 'bath':
+    slider('水の深さ','water',0,100,'%',()=>{if(u.water>=90)u.immersed=true});break
    case 'rub':
+    if(st.effect==='off')removalMap(box,s)
+    if(structural(st.effect)){
+     const direct=st.effect==='direct'
+     const label=direct?'筆に専用液を含ませる':'筆に液を含ませる'
+     const wet=button(label,()=>{u.loaded=1;drawControls()},box)
+     wet.disabled=u.loaded>=1
+     if(!direct){
+      const bead=button(st.effect==='ivory'?'白の粉を取る':'地色の粉を取る',()=>{if(u.loaded===1)u.loaded=2;drawControls()},box)
+      bead.disabled=u.loaded!==1
+     }
+     tag('small',direct?'爪の中央から、すでに置いた材料に筆を重ねて広げます。':'青い範囲が今回の造形部分、赤い帯が接合する境です。',box)
+    }
     if(st.effect==='powder'){
      let l=tag('label','粉の色',box),b=tag('input','',l);b.type='color';b.value=api.ink()
      b.oninput=()=>{api.setInk(b.value);u.powder=b.value;u.mask=null;u.cover=0;repaint();statusUpdate()}
@@ -237,7 +290,7 @@ export function controller(api){
   }
   careControls(st,s,slider,box,repaint,flush,()=>pass)
   if(st.type==='rub')button('残りを仕上げる',()=>{
-   if(u.cover<55)return
+   if(u.cover<55||$('completePass').hidden||structural(st.effect))return
    pass.full();paintPass();u.cover=100;u.mask=pass.save();statusUpdate()
   },box).id='completePass'
   tag('small','',box).id='jobStatus';statusUpdate()
@@ -256,14 +309,23 @@ export function controller(api){
    n.add(model)
   }
   if(st.type==='fit'&&form!=='form'){n.scale.x=u.width/100;n.rotation.x=u.tilt*Math.PI/180;n.position.z=.0012}
+  if(st.smile){
+   const tx=n.material.map,c=tx.image.getContext('2d')
+   c.beginPath();c.moveTo(0,0)
+   for(let x=0;x<=512;x+=4)c.lineTo(x,896*smileAt(x/512,a.E,p.L,u.smile))
+   c.lineTo(512,0);c.closePath();c.fillStyle='#fffaf0ce';c.fill()
+   c.strokeStyle='#904363';c.lineWidth=4;c.stroke();tx.needsUpdate=true
+  }
   if(st.type==='seat')seatPreview(n,p,s)
   if(st.type==='rub'){
    pass=makePass(st.effect,n.material.map.image,a,p,api.ink(),s)
+   if(st.effect==='off')excludeFiled(pass.field,n.geometry.attributes.uv)
    if(u.mask)pass.undo(u.mask);paintPass()
   }
  }
  function paintPass(){
-   surfacePreview(api.solo(),pass,job(),session())
+   if(pass.preview)pass.preview(api.solo())
+   else surfacePreview(api.solo(),pass,job(),session())
    let tx=api.solo().material.map
    tx.image.getContext('2d').drawImage(pass.paint(),0,0);tx.needsUpdate=true;api.render()
  }
@@ -281,7 +343,10 @@ export function controller(api){
    api.tool([13,20,25,26,36,40,43].includes(k)?2:[8,9,10,11,22,23,24].includes(k)?3:[7,12,29].includes(k)?4:1,s.detailInk||'#fff3e0')
   }
   if(st.type==='rub'){api.tool(['base','top','matte','extend','patch','powder','tipPowder'].includes(st.effect)?0:3,st.effect==='powder'?(u.powder||'#c06978'):undefined)}
+  if(structural(st.effect))api.tool(0,st.effect==='ivory'?'#fffaf0':st.effect==='rose'?'#df8a96':'#fac8be')
+  if(st.type==='curve')api.view(2)
   if(['arch','seat'].includes(st.type))api.view(1)
+  if(st.type==='handcare')api.spa(st,u,statusUpdate)
   decorate();drawControls()
  }
  function inspect(v){
@@ -317,7 +382,11 @@ export function controller(api){
  function flush(){
   cancelAnimationFrame(pending);pending=0
   if(!pass||!session())return
-  paintPass();session().u.cover=pass.coverage();statusUpdate()
+  paintPass()
+  const u=session().u
+  if(pass.analysis)u.profile=pass.analysis()
+  if(job().effect==='off')u.residue=residue(pass.field)
+  u.cover=u.residue?.percent??pass.coverage();statusUpdate()
  }
  function runStroke(str,x,y){
   const s=session()

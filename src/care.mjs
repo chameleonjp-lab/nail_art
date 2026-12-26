@@ -24,10 +24,11 @@ export class Field{
   this.amount=new Float32Array(COUNT)
   this.heights=new Float32Array(COUNT)
   this.columns=new Uint8Array(W)
+  this.lanes=new Float32Array(3)
   this.peel=0
  }
- snapshot(){return {amount:this.amount.slice(),heights:this.heights.slice(),columns:this.columns.slice(),peel:this.peel}}
- restore(v){if(v)for(let key of ['amount','heights','columns','peel'])this[key]=typeof v[key]==='number'?v[key]:v[key].slice()}
+ snapshot(){return {amount:this.amount.slice(),heights:this.heights.slice(),columns:this.columns.slice(),lanes:this.lanes.slice(),peel:this.peel}}
+ restore(v){if(v)for(let key of ['amount','heights','columns','lanes','peel'])this[key]=typeof v[key]==='number'?v[key]:v[key].slice()}
  soften(){
   const a=this.heights,t=a.slice()
   for(let y=1;y<H-1;y++)for(let i=y*W+1;i<(y+1)*W-1;i++){
@@ -41,6 +42,16 @@ export class Field{
   if(lift(e,v)){
    if(!Number.isFinite(x+y))return
    const edge=v===7?1-y/896:x/512
+   if(v===6&&u.sheet==='gel'){
+    const lane=clamp(Math.floor(y*3/896),0,2)
+    if(!last&&edge>this.lanes[lane]+.08||last&&last[2]===false)return false
+    if(last&&Math.floor(last[1]*3/896)===lane&&edge>=last[0]/512&&last[0]/512<=this.lanes[lane]+.08){
+     this.lanes[lane]=Math.max(this.lanes[lane],clamp(edge+.035))
+     this.peel=Math.min(...this.lanes)
+     for(let i=0;i<COUNT;i++)if(Math.floor((i>>7)*3/H)===lane)A[i]=clamp(88*(this.lanes[lane]-(i%W)/127)+.4)
+    }
+    return true
+   }
    if(!last&&edge>this.peel+.08||last&&last[2]===false)return false
    if(last)this.peel=Math.max(this.peel,clamp(edge+.035))
    for(let i=0;i<COUNT;i++)A[i]=clamp(88*(this.peel-(v===7?1-(i>>7)/223:(i%128)/127))+.4)

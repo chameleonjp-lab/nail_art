@@ -1,3 +1,4 @@
+import {structurePass,structural,pinchPoint} from './structure.mjs'
 import {Field,mold,dip,abrasion,lift,clamp} from './care.mjs'
 // Coordinates follow the existing nail UVs. y=0 is the distal edge.
 export function panel(w=512,h=896){
@@ -13,7 +14,8 @@ function stipple(c,n,colors,r=3){
 function target(e,y){
  const a=panel(128,224),c=a.getContext('2d');c.scale(.25,.25)
  c.fillStyle='#fff'
- if(e==='root')c.fillRect(0,765,512,131)
+ if(e==='loose')c.fillRect(0,781,512,80)
+ else if(e==='root')c.fillRect(0,765,512,131)
  else if(e==='patch'||e==='patchPowder'||e==='patchBase')c.fillRect(80,365,352,132)
  else if(e==='seam')c.fillRect(0,y-60,512,95)
  else if(e==='extend')c.fillRect(0,0,512,y)
@@ -33,8 +35,9 @@ function areaOf(a,mini){
  for(let k=3;k<bytes.length;k+=4)n+=bytes[k]
  return n
 }
-export const radii={sand:68,refine:68,acrylic:65,builder:65,patchBase:52,powderVeil:100,clearDip:100,root:48,dust:85,wipe:90,oil:95,base:80,top:82,matte:82,thin:71,fill:69,patch:54,patchPowder:54,powder:100,tipPowder:68,extend:72,off:82,seam:53}
+export const radii={towel:88,loose:36,direct:68,ivory:56,rose:62,sand:68,refine:68,acrylic:65,builder:65,patchBase:52,powderVeil:100,clearDip:100,root:48,dust:85,wipe:90,oil:95,base:80,top:82,matte:82,thin:71,fill:69,patch:54,patchPowder:54,powder:100,tipPowder:68,extend:72,off:82,seam:53}
 export function makePass(effect,image,state,dim,ink,s={u:{},v:0}){
+ if(structural(effect))return structurePass(effect,image,state,dim,s)
  const field=new Field(effect,s.v,s.u)
  const e=effect,a=panel(),b=panel(),c=a.getContext('2d'),d=b.getContext('2d'),mini=panel(32,56)
  const y=Math.min(760,Math.round(896*(state.E+1.55)/(dim.L+state.E)))
@@ -46,6 +49,18 @@ export function makePass(effect,image,state,dim,ink,s={u:{},v:0}){
   d.fillStyle='#fbefd633';d.fillRect(0,0,512,896)
  }else if(mold(e)){
   d.fillStyle=e==='builder'?'#ffe2d85d':'#ffebdc91';d.fillRect(0,0,512,896)
+ }else if(e==='towel'){
+  for(let i=0;i<68;i++){
+   const x=(i*133)%512,y=(i*283)%896
+   c.beginPath();c.ellipse(x,y,9,15,.12,0,7);c.fillStyle='#89c7ecab';c.fill()
+   c.beginPath();c.arc(x-3,y-6,4,0,7);c.fillStyle='#fff8ed';c.fill()
+  }
+ }else if(e==='loose'){
+  for(let i=0;i<44;i++){
+   const x=12*i,y=815+Math.sin(i*.62)*13
+   c.beginPath();c.moveTo(x,y+23);c.lineTo(x+6,y-19);c.lineTo(x+14,y+15)
+   c.fillStyle='#fff5dc';c.fill();c.strokeStyle='#b06d65';c.lineWidth=2;c.stroke()
+  }
  }else if(e==='root'){
   c.fillStyle='#ffe5d9aa';c.fillRect(0,765,512,131)
   for(let i=0;i<50;i++){c.fillStyle='#bb897a44';c.fillRect(i*10,805+9*Math.sin(i*.57),7,90)}
@@ -64,6 +79,7 @@ export function makePass(effect,image,state,dim,ink,s={u:{},v:0}){
    for(let j=0;j<43;j++){let x=(j*113)%480,y=(j*57)%861;c.beginPath();c.moveTo(x,y);c.lineTo(x+13,y+17);c.lineTo(x+8,y+33);c.stroke()}
   }
   natural(d)
+  if(e==='off'&&s.u.sheet==='gel'&&state.sheetBase?.layer)d.drawImage(state.sheetBase.layer,0,0)
   if(e!=='off'){d.globalAlpha=e==='thin'?.45:.12;d.drawImage(a,0,0);d.globalAlpha=1;stipple(d,2000,['#fffde94f','#ae80644d'],1.3)}
  }else if(e==='seam'){
   c.fillStyle='#f1cacc';c.fillRect(0,0,512,y)
@@ -110,7 +126,11 @@ export function makePass(effect,image,state,dim,ink,s={u:{},v:0}){
     if(field.amount[k]>.01){view.fillStyle=i%3?'#fffbefb0':'#d6baa87d';view.fillRect(k%128*4,(k>>7)*4,i%4+1,i%4+1)}
    }
   }
-  if(lift(e,s.v)&&field.peel>0&&field.peel<1){
+  if(lift(e,s.v)&&s.u.sheet==='gel'){
+   for(const [i,edge] of field.lanes.entries())if(edge>0&&edge<1){
+    view.fillStyle='#fff9efcc';view.fillRect(edge*512-3,i*896/3,6,896/3)
+   }
+  }else if(lift(e,s.v)&&field.peel>0&&field.peel<1){
    const side=s.v===6,x=side?field.peel*512:0,y=side?0:(1-field.peel)*896
    view.fillStyle='#7330444c';view.fillRect(x-9,y-9,side?17:530,side?914:17)
    view.fillStyle='#fff9efcc';view.fillRect(x-3,y-3,side?6:520,side?900:6)
@@ -169,7 +189,8 @@ export function clipTip(field){
  for(let y=0;y<448;y++)for(let x=0;x<256;x++)if(2*y>frenchLimit(x/255))field[y*256+x]=0
 }
 // Material controls are illustrative, normalized to the selected nail.
-export function sculpt(v,uv,s){
+export function sculpt(v,uv,s,p){
+ if(s.pinch&&p)for(const point of v)pinchPoint(point,s,p)
  if(!s.rise&&!s.round&&!s.polishWear)return
  for(let i=0;i<v.length;i++){
   const [u,w]=uv[i],t=1-w,edge=Math.abs(2*u-1)

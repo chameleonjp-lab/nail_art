@@ -228,3 +228,37 @@ h1{font-size:1.1rem}#fingers{margin:6px 0 10px}section,#lesson{margin-top:13px;p
 #artGuide{grid-template-columns:44px minmax(0,1fr) auto}
 #directions,#aStatus,#aCount{font-size:.875rem;overflow-wrap:anywhere}
 #artGuide #aStep{white-space:normal;max-width:5.8rem}
+
+#viewport canvas.spaGuide{position:absolute;inset:0;z-index:2;width:100%;height:100%;touch-action:none;pointer-events:auto}
+#stage.caring #viewbar,#stage.caring #zoom{display:none}
+#viewport .bath{position:absolute;inset:auto 0 0;pointer-events:none;background:linear-gradient(#b3edff88,#72b9d2b0);border-top:3px solid #c2eaff;box-shadow:0 -3px 9px #509baf33}
+#jobControls .residue{display:grid;grid-template-columns:repeat(3,1fr);gap:2px;max-width:90px;margin:6px auto}
+.residue i{height:9px;border-radius:3px;background:#79a99b}
+.residue i.leftover{background:#aa4268}
+
+#studio #studioMode button{flex:1 1 auto;min-width:0;padding:6px 4px;min-height:40px;font-size:.89rem}
+#sealPanel{background:#fff8f7;border:1px solid #e9d7d6;padding:10px;border-radius:16px;margin:7px 0}
+#sealPanel select,#sealPanel button{color:#702943;background:#fff;font:inherit;font-size:.9rem;min-height:42px;border:1px solid #e0c1ca;border-radius:10px;min-width:0;padding:5px}
+#sealPanel select{flex:auto;font-size:1rem}
+#sealPanel button{flex:none}
+#sealPanel #sealNext{width:100%;background:#812b50;color:#fff}
+#sealHelp{display:flex;align-items:start;gap:10px;line-height:1.55;margin:8px 0}
+#sealCount{flex:none;color:#8c3251;font-size:.9rem}
+#sealTray{display:block;width:100%;height:auto;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;cursor:grab}
+#sealPanel .small{font-size:.83rem;margin-top:7px;line-height:1.5}
+#studio.sealInProgress #editRow{display:none}
+@media(max-width:380px){#studio #studioMode button{font-size:.825rem;padding-inline:2px}#sealPanel{padding:7px}#sealType{width:118px}#sealMotif{width:60px}}
+
+#paintKit.electric>:not(#dToggle,#dPanel),#studio.art #dToggle,#studio:has(#paintKit.electric) #ink{display:none!important}
+#dToggle{width:100%;margin-bottom:8px;background:#f6e9ed;border:1px solid #edd4dd;color:#76314d}
+#dPanel .line>button,#dPanel .seg{flex:1}
+#dPanel .line>button:not(.primary){border:1px solid #ebced7}
+#dPanel .line>label,#dPanel .line>span{min-width:3em}
+#dPanel select{flex:1;min-width:0;min-height:42px;border-radius:10px;padding:5px 8px;color:inherit;background:#fff;border:1px solid #ebced7}
+#dPanel p,#dPanel small{font-size:.875rem;line-height:1.55;color:#73505d;margin:7px 0}
+#dPanel .line button,#studio #dToggle{font-size:.875rem}
+#dHold[aria-pressed="true"]{color:#843760;background:#fae9ef}
+#dPower[aria-pressed="true"]{background:#693538}
+#quickPractice{display:grid;grid-template-columns:1.12fr 1.12fr .8fr;gap:6px;margin:-3px 0 14px}
+#quickPractice button{border:1px solid #e9ccd6;color:#772847;background:#fcf0f4;padding:6px 3px;min-height:42px;font-weight:600}
+#quickPractice button:active{background:#f4d7e2}

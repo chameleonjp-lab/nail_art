@@ -31,7 +31,7 @@ for(let i=3;i<=17;i++){
     if(st.type==='fit'){s.u.width=100;assert(!ready(st,s.u))}
     if(st.type==='seat'){s.u.seat=99;assert(!ready(st,s.u))}
     if(st.type==="art")assert(!ready(st,{changed:true}))
-    const u={paint:{ok:true},completedArt:true,width:100,tilt:0,cover:100,seat:100,changed:true,done:true,seen:[1,2,3]}
+    const u={immersed:true,water:0,zones:3,residue:{percent:100,weak:[]},paint:{ok:true},completedArt:true,width:100,tilt:0,cover:100,seat:100,changed:true,done:true,seen:[1,2,3]}
     Object.assign(s.u,u,{blocked:2})
     assert.equal(advance(s),'incomplete');stats.stops++
     s.u.blocked=false
