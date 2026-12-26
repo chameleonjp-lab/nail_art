@@ -17,7 +17,7 @@ if(window===window.top){
    const t=drillPoint(g.attributes.position.array,g.attributes.uv.array,g.index.array,u,v)
    scene.updateMatrixWorld(true);camera.updateMatrixWorld()
    const p=V(...t.point).applyMatrix4(solo.matrixWorld).project(camera)
-   stage.dispatchEvent(new PointerEvent(type,{clientX:b.left+(1+p.x)*b.width/2,clientY:b.top+(1-p.y)*b.height/2,pointerId:971,pointerType:'touch',bubbles:true,buttons:type==='pointerup'?0:1}))
+   stage.dispatchEvent(new PointerEvent(type,{clientX:b.left+(1+p.x)*b.width/2,clientY:b.top+(1-p.y)*b.height/2+liftFor(b.height),pointerId:971,pointerType:'touch',bubbles:true,buttons:type==='pointerup'?0:1}))
   }
   const drag=(end='pointerup')=>{send('pointerdown',.33,.53);send('pointermove',.67,.53);send(end,.67,.53)}
   const changeHead=k=>{$('dHead').value=k;$('dHead').dispatchEvent(new Event('change'))}

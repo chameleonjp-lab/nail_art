@@ -1,4 +1,5 @@
 // This entry is appended to start.js only in the local preview build.
+import {compose as shootCopy,renderPlate as plateCheck} from './showcase.js'
 import {recipe as stages} from './recipes.mjs'
 import {triangleAt as onFace} from './contact.mjs'
 if(window===window.top){
@@ -34,12 +35,12 @@ async function runPreview(first,last){
  }
  function fire(type,x,y){
   const [clientX,clientY]=point(x,y)
-  stage.dispatchEvent(new PointerEvent(type,{clientX,clientY,pointerId:913,buttons:type==='pointerup'?0:1,pointerType:'touch',bubbles:true}))
+  stage.dispatchEvent(new PointerEvent(type,{clientX,clientY:clientY+liftFor(rect.height),pointerId:913,buttons:type==='pointerup'?0:1,pointerType:'touch',bubbles:true}))
  }
  let passed=0,bad=0
  for(let i=first;i<=last;i++){
   try{
-   $('recipe').value=i;$('recipe').onchange()
+   $('recipe').value=String(i);$('recipe').onchange()
    work().parts=[];commitLayer(null);history=[];future=[]
    scene.updateMatrixWorld(true);camera.updateMatrixWorld()
    for(const s of stages(i)){
@@ -66,12 +67,38 @@ async function runPreview(first,last){
    $('redo').click()
    if(work().layer!==original)throw Error('redo')
    render=true;await tick()
+   if(renderer.isWebGLRenderer){
+    const gl=renderer.getContext()
+    if(gl.isContextLost()||gl.getError()!==gl.NO_ERROR||!renderer.info.render.triangles)throw Error('WebGL2')
+   }
    const src=renderer.domElement,out=document.createElement('canvas')
    out.width=128;out.height=196;out.style='width:100%;max-height:20vh;object-fit:contain;background:#f3e3dc'
    const hh=src.height*.73,ww=hh*128/196
    out.getContext('2d').drawImage(src,(src.width-ww)/2,(src.height-hh)/2,ww,hh,0,0,128,196)
    const card=document.createElement('div');card.style='text-align:center;font-size:12px';card.append(out,''+i);wall.append(card)
    if(!out.getContext('2d').getImageData(0,0,128,196).data.some(Boolean))throw Error('blank')
+   const originalParent=solo.parent
+   const lab=await load(side==='R'?'L':'R')
+   const layout=i%6
+   const posed=shootCopy(getHand(),getHand().nails.map((n,k)=>k===id?solo:getHand().caps[k]),layout,id)
+   const copy=posed.tips[id]
+   const group=layout===5?[shootCopy(lab,lab.caps,layout,id),posed]:[posed]
+   const {frame}=plateCheck({renderer,scene},group,layout)
+   if(frame.width!==1200||frame.height!==1500)throw Error('resolution')
+   const review=document.createElement('canvas');review.width=96;review.height=120
+   const view=review.getContext('2d')
+   view.drawImage(frame,0,0,96,120);frame.width=0
+   if(!view.getImageData(0,0,96,120).data.some((v,k)=>k%4===3&&v>200))throw Error('blank photo')
+   if(renderer.isWebGLRenderer&&renderer.getContext().getError())throw Error('WebGL capture')
+   review.style='width:100%;display:block';card.append(review)
+   function compareParts(a,b){
+    if(!b||a.geometry!==b.geometry||a.material!==b.material)throw Error('photo geometry or material')
+    const children=a.children.filter(c=>c.visible&&!c.userData.w)
+    if(b.children.length!==children.length)throw Error('part count')
+    children.forEach((c,k)=>compareParts(c,b.children[k]))
+   }
+   compareParts(solo,copy)
+   if(originalParent!==solo.parent||work().layer!==original)throw Error('mutated studio')
    passed++
   }catch(e){errors.push(i+' '+e.message);stroke=null}
   report.textContent='実操作経路 '+i+' / 44 ・ 完了 '+passed+' ・ 中断 '+bad+' ・ '+(renderer.isWebGLRenderer?'WebGL':'CPU')+'\n'+errors.slice(0,6).join('\n')
@@ -93,6 +120,18 @@ async function runPreview(first,last){
   frame.onload=async()=>{
    const doc=frame.contentDocument
    while(!doc.getElementById('load').hidden)await new Promise(r=>setTimeout(r,90))
+   doc.getElementById('openShoot').click()
+   for(let w=0;w<100&&!doc.getElementById('saveShot').hasAttribute('href');w++)await new Promise(r=>setTimeout(r,90))
+   const photo=doc.getElementById('photograph')
+   await photo.decode()
+   report.textContent+='撮影 '+photo.naturalWidth+' × '+photo.naturalHeight+'\n'
+   for(let [width,height] of [[320,568],[390,844],[430,932],[402,874]]){
+    frame.style.width=width+'px';frame.style.height=height+'px'
+    await new Promise(r=>setTimeout(r,250))
+    const over=[...doc.querySelectorAll('#shoot,.shootGrid,#frames,#tones,#openShoot,#shotAngle,#frames button')].filter(el=>el.scrollWidth>el.clientWidth+1)
+    report.textContent+='撮影 '+width+'x'+height+' 横幅超過 '+over.length+'件\n'
+   }
+   doc.getElementById('endShoot').click()
    const shortcuts=doc.getElementById('quickPractice').children
    for(const [label,n] of [['電動',1],['シール',2],['アート',-1]]){
    if(n<0){doc.getElementById('quickArt').click();doc.getElementById('aStep').click()}

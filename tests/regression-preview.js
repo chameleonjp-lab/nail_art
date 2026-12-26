@@ -17,7 +17,7 @@ if(window===window.top){
     const world=V(...coord.point).applyMatrix4(solo.matrixWorld).project(camera)
     clientX=b.left+(1+world.x)*b.width/2;clientY=b.top+(1-world.y)*b.height/2
    }
-   stage.dispatchEvent(new PointerEvent(type,{clientX,clientY,pointerId,pointerType:'touch',bubbles:true,buttons:type==='pointerup'?0:1}))
+   stage.dispatchEvent(new PointerEvent(type,{clientX,clientY,pointerId,pointerType:'mouse',bubbles:true,buttons:type==='pointerup'?0:1}))
   }
   const draw=(line,end='pointerup')=>{
    send('pointerdown',...line[0]);for(const pos of line.slice(1))send('pointermove',...pos)

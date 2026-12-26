@@ -262,3 +262,32 @@ h1{font-size:1.1rem}#fingers{margin:6px 0 10px}section,#lesson{margin-top:13px;p
 #quickPractice{display:grid;grid-template-columns:1.12fr 1.12fr .8fr;gap:6px;margin:-3px 0 14px}
 #quickPractice button{border:1px solid #e9ccd6;color:#772847;background:#fcf0f4;padding:6px 3px;min-height:42px;font-weight:600}
 #quickPractice button:active{background:#f4d7e2}
+#touchPoint{position:absolute;z-index:4;width:8px;height:8px;border:1.5px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #512139cc,0 1px 4px #37132388;transform:translate(-50%,-50%);pointer-events:none}
+.touchHelp{display:none;color:#794052;font-size:.79rem;line-height:1.5;margin:5px 0}
+@media(any-pointer:coarse){.touchHelp{display:block}}
+
+#openShoot{width:100%;color:#862e52;border:1px solid #e8cbd5;background:#fff7f9;margin:0 0 9px;min-height:40px;font-weight:600}
+#shoot{width:min(920px,96vw);max-height:94dvh;max-width:96vw;padding:0 clamp(10px,2vw,22px) 16px;overflow:auto}
+#shoot .line{justify-content:space-between;position:sticky;top:0;background:#fffcfb;z-index:2;min-height:48px}
+#shoot h1{font-size:18px;margin:0}
+#endShoot{font-size:23px;min-width:44px;padding:4px}
+.shootGrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(340px,1fr);gap:24px;align-items:center}
+#photograph{display:block;width:auto;max-width:100%;height:auto;aspect-ratio:4/5;margin:auto;border-radius:14px;background:#f7edeb;max-height:72dvh;object-fit:contain;-webkit-touch-callout:default;user-select:auto;-webkit-user-select:auto}
+#photograph:not([src]){width:min(100%,56dvh);color:transparent}
+#shotStatus{font-size:12px;line-height:1.6;text-align:center;color:#795561;margin:6px 0 0}
+#shoot h2{font-size:13px;color:#815a67;margin:10px 0 5px;font-weight:500}
+.shootChoices>div{display:grid;grid-auto-columns:1fr;grid-auto-flow:column;gap:4px;margin-bottom:6px}
+#frames{grid-template-columns:repeat(3,1fr);grid-auto-flow:row}
+.shootChoices button{padding:6px 2px;min-height:42px;font-size:13px;background:#f6edee;border:1px solid transparent;gap:4px}
+.shootChoices button[aria-pressed=true]{background:#fff6f9;border-color:var(--rose);color:#882e51;font-weight:600}
+#tones button::before{content:'';width:14px;height:14px;border-radius:50%;background:var(--tint)}
+#saveShot{display:block;background:#862c50;padding:13px;margin-top:14px;border-radius:14px;color:white;text-decoration:none;text-align:center;font-weight:600;font-size:15px}
+#saveShot:not([href]){opacity:.45;pointer-events:none}
+@media(max-width:720px){
+ .shootGrid{display:block}
+ #photograph{max-height:41dvh}
+ #photograph:not([src]){width:min(100%,32.8dvh)}
+ #shoot h2{margin:6px 0 3px}
+ .shootChoices button{min-height:40px;font-size:clamp(11px,3.32vw,14px)}
+ #saveShot{margin-top:9px}
+}

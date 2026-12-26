@@ -21,7 +21,7 @@ if(window===window.top){
    checks++
   }
   function at(el,type,x,y){
-   el.dispatchEvent(new PointerEvent(type,{clientX:x,clientY:y,pointerId:884,pointerType:'touch',buttons:type==='pointerup'||type==='pointercancel'?0:1,bubbles:true}))
+   el.dispatchEvent(new PointerEvent(type,{clientX:x,clientY:y,pointerId:884,pointerType:'mouse',buttons:type==='pointerup'||type==='pointercancel'?0:1,bubbles:true}))
   }
   function trayInput(type,x){
    const b=board.getBoundingClientRect()

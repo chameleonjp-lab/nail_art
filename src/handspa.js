@@ -1,31 +1,9 @@
 import * as T from 'three'
 import {circleAt,longStroke,stations} from './aftercare.mjs'
-// Temporary forearm fitted to the wrist section of Salon_L/R.
-function arm(skin){
- const v=[],uv=[],f=[],colors=[],sign=skin.name.startsWith('R')?1:-1
- // The two sides use separate islands on the existing Salon skin atlas.
- for(let side=0;side<2;side++)for(let i=0;i<=40;i++)for(let j=0;j<=32;j++){
-  const a=(side+j/32)*Math.PI,t=i/40
-  const r=24.25+8*t**1.5-1.55*Math.exp(-i),d=12.1+9.8*t-1.05*Math.exp(-i)
-  const x=r*Math.cos(a),k=v.length/3
-  v.push(.001*x,-.006-.12*t,.001*d*Math.sin(a))
-  uv.push(.292+.5*side+.00322*sign*x,.892-.192*(1-Math.abs(i%24/12-1)))
-  if(i&&j)f.push(k-34,k-33,k,k-34,k,k-1)
-  const q=.98+.02*Math.cos(a*3)
-  colors.push(q,q,q)
- }
- const g=new T.BufferGeometry()
- g.setAttribute('position',new T.Float32BufferAttribute(v,3))
- g.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
- g.setAttribute('color',new T.Float32BufferAttribute(colors,3));g.setIndex(f);g.computeVertexNormals()
- const obj=new T.Mesh(g,new T.MeshStandardMaterial({map:skin.material.map,color:skin.material.color,vertexColors:true,roughness:.74,side:T.DoubleSide}))
- obj.userData.moving=true
- return obj
-}
 export function spa(stage,space,camera,hand,job,user,notify,render){
  const layer=document.createElement('canvas')
  layer.className='spaGuide';stage.append(layer)
- const limb=arm(hand.skin);space.add(limb)
+
  let active=null,line=[]
  const ctx=layer.getContext('2d')
  const current=()=>user.zones??0
@@ -41,7 +19,7 @@ export function spa(stage,space,camera,hand,job,user,notify,render){
   const unit=.001*layer.height/(camera.top-camera.bottom)
   camera.updateMatrixWorld();space.updateWorldMatrix(true,false)
   for(const [i,y] of stations.entries()){
-   const [a,b]=project(0,y),radius=unit*14
+   const [a,b]=project(0,y),radius=unit*12.5
    const ok=i<current()
    ctx.fillStyle=ok?'#16756738':i===current()?'#ffe59c55':'#ffffff18'
    ctx.strokeStyle=ok?'#247368':'#843e56'
@@ -64,7 +42,7 @@ export function spa(stage,space,camera,hand,job,user,notify,render){
   const p=new T.Vector3((e.clientX-b.left)/b.width*2-1,1-(e.clientY-b.top)/b.height*2,0).unproject(camera)
   space.worldToLocal(p)
   const q={x:p.x*1000,y:p.y*1000}
-  if(Math.abs(q.x)>23||q.y>78||q.y< -62)line=[]
+  if(Math.abs(q.x)>23||q.y>88||q.y< -4)line=[]
   else line.push(q)
   draw()
  }
@@ -89,7 +67,7 @@ export function spa(stage,space,camera,hand,job,user,notify,render){
  }
  for(const ev of ['pointerdown','pointermove','pointerup','pointercancel','lostpointercapture'])layer.addEventListener(ev,handle)
  render()
- return {draw,close(){layer.remove();limb.removeFromParent();limb.material.dispose();limb.geometry.dispose()}}
+ return {draw,close(){layer.remove()}}
 }
 import {residue} from './aftercare.mjs'
 import {tag} from './service-ui.js'

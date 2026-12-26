@@ -89,3 +89,9 @@ Node.js 24 で `node tests/service.mjs` と `node tests/verify.mjs` を実行し
     npx esbuild src/start.js --bundle --minify --outfile=dist/studio.js
 
 数値検査は14組です。--report を省くと docs/checks.json を変更しません。画面で模擬操作する場合は第7版の3ファイルの後に、tests/ 内の structure-preview.js、transfer-preview.js、drill-preview.js、spa-preview.js を順に連結します。検査用ファイルを配信物に含めないでください。
+
+## 第9版　仕上がりを撮影する
+
+「仕上がりを撮影」で6ポーズ、3方向の傾き、4色の背景を選び、1,200 × 1,500のPNGを端末内で作成できます。元の手と撮影用の手は形状と素材を共用し、関節の状態を分けています。前腕は表示しません。指で描くときの照準は指の34〜56ピクセル上にあります。マウスとペンは入力位置をそのまま使います。
+
+第8版と同じ依存関係で `bash scripts/verify.sh --report` を実行すると、撮影の構図と道具の検査を含む16組を実行します。画面検査は第8版の順に続けて tests/touch-preview.js（撮影）と tests/pointing-preview.js（入力）を追加します。画面検査用のファイルは配信物に含めません。撮影は画像生成の完了を待って次のポーズに切り替えます。アートの検査では各技法を完成させ、実際に撮影した結果も確認します。

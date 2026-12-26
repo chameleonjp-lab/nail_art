@@ -1,3 +1,4 @@
+import {liftFor,pointShift} from './pointing.mjs'
 import {freeCoat} from './aftercare.mjs'
 import {spa} from './handspa.js'
 import {transfers} from './transfer.js'
@@ -6,7 +7,7 @@ import {atelier} from './atelier.js'
 import {applyOptics, optical} from './optics.js'
 import {specialTool} from './special.js'
 import {contact,stamp as sweep,mapping,isFace,cutFile,fileEdge,fileContact,COUNT} from './contact.mjs'
-import {instrument,mountTool,release} from './instruments.js'
+import {instrument,mountTool,release,demoApplicator} from './instruments.js'
 import {decorateNail,seat,collision} from './jewels.js'
 import {rack} from './accessories.js'
 import {controller} from './guided.js'
@@ -23,7 +24,8 @@ const $=id=>document.getElementById(id), buttons=id=>[...$(id).children], V=(...
 const on=(id,k)=>buttons(id).forEach((b,i)=>{b.classList.toggle('on',i===k);b.setAttribute('aria-pressed',i===k)});
 const click=(id,f)=>buttons(id).forEach((b,i)=>b.onclick=()=>f(i,b));
 const list=(id,items,f)=>{$(id).replaceChildren(...items.map(t=>{let b=document.createElement('button');b.textContent=t;return b}));click(id,f)};
-const paths={book:'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',fit:'M3 9V4H8M16 4H21V9M21 15V20H16M8 20H3V15',reset:'M3 4V10H9M3.5 10A9 9 0 1 1 5 18',mesh:'M12 2L22 8V17L12 22L2 17V8ZM12 2V22M2 8L12 14L22 8M2 17L12 14L22 17M2 8L8 5L12 14L16 5L22 8',hand:'M7 13V5a1.6 1.6 0 0 1 3.2 0v6-8a1.6 1.6 0 0 1 3.2 0v8-6a1.6 1.6 0 0 1 3.2 0v7-4a1.6 1.6 0 0 1 3.2 0v7q0 7-7 7q-4 0-7-4l-3-5q-1-4 2-2l2.2 2',play:'M7 4L20 12L7 20Z',pause:'M8 5V19M16 5V19'};
+import {photoRig,showcase} from './showcase.js'
+const paths={camera:'M3 7H7L9 4H15L17 7H21V20H3ZM16 13a4 4 0 1 1-8 0a4 4 0 1 1 8 0',book:'M12 6Q7 3 2 5V19Q7 17 12 20Q17 17 22 19V5Q17 3 12 6V20',fit:'M3 9V4H8M16 4H21V9M21 15V20H16M8 20H3V15',reset:'M3 4V10H9M3.5 10A9 9 0 1 1 5 18',mesh:'M12 2L22 8V17L12 22L2 17V8ZM12 2V22M2 8L12 14L22 8M2 17L12 14L22 17M2 8L8 5L12 14L16 5L22 8',hand:'M7 13V5a1.6 1.6 0 0 1 3.2 0v6-8a1.6 1.6 0 0 1 3.2 0v8-6a1.6 1.6 0 0 1 3.2 0v7-4a1.6 1.6 0 0 1 3.2 0v7q0 7-7 7q-4 0-7-4l-3-5q-1-4 2-2l2.2 2',play:'M7 4L20 12L7 20Z',pause:'M8 5V19M16 5V19'};
 const icon=n=>'<svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" fill="none"><path d="'+paths[n]+'"/></svg>';
 document.querySelectorAll('i').forEach(i=>i.innerHTML=icon(i.dataset.icon));
 const colors=['#e8b7ab','#cf8691','#a93558','#8b1636','#c23731','#a38ab6','#547270','#372d40'],labels=['シェルピンク','ダスティローズ','ラズベリー','ボルドー','ポピー','ライラック','ユーカリ','プラム'];
@@ -39,7 +41,7 @@ stage.append(renderer.domElement);camera.position.z=2;renderer.setPixelRatio(Mat
 const light=new T.DirectionalLight(0xfff5ef,1.62);light.position.set(-3,4,6);scene.add(light,new T.HemisphereLight(0xfffaff,0xffdad4,1.48));
 const fill=new T.DirectionalLight(0xffebe7,.84);fill.position.set(4,1,-3);scene.add(fill);
 if(renderer.isWebGLRenderer){const env=new T.PMREMGenerator(renderer),room=new RoomEnvironment();scene.environment=env.fromScene(room,.028).texture;scene.environmentIntensity=.52;room.dispose();env.dispose();}
-let pivot=new T.Group(),space=new T.Group();scene.add(pivot);pivot.add(space);
+let pivot=new T.Group(),space=new T.Group(),framing=new T.Group();scene.add(framing);framing.add(pivot);pivot.add(space);
 const loader=new GLTFLoader(),cache={};
 async function load(s){
  if(!cache[s])cache[s]=Promise.all([loader.loadAsync('./Salon_'+s+'.glb'),fetch('./'+s+'.json').then(r=>r.json())]).then(([model,spec])=>{
@@ -47,6 +49,7 @@ async function load(s){
  let mixer=new T.AnimationMixer(root),act=mixer.clipAction(model.animations[0]);act.play();
  skin.material.roughness=.71;skin.material.color.setRGB(1,.94,.95);skin.material.envMapIntensity=.37;
  let h=hands[s]={root,skin,nails,spec,mixer,caps:[],s};space.add(root);root.visible=false;
+ h.photo=photoRig(root,spec,s)
  nails.forEach((n,i)=>{n.userData.f=i;n.material.roughness=.33;addWire(n);updateCap(h,i)});
  addWire(skin);return h})
  return cache[s]
@@ -157,11 +160,13 @@ function size(){
  let w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
  let aspect=w/h;renderer.setSize(w,h,false);
  const p=getHand()?.spec[id],span=p?(p.L+(mode===2?(demo===0?current().E:4):work().E))*.001:.025
- const safe=Math.max(.45,(h-(w<=800?119:154))/h)
+ const touchRoom=mode===3&&matchMedia('(any-pointer: coarse)').matches&&guideUI?.job()?.type!=='handcare'?liftFor(h):0
+ const safe=Math.max(.38,(h-(w<=800?119:154)-touchRoom)/h)
  const factor=Math.max(1.55,1/safe)
  let d=(mode===0&&view!==4?Math.max(.226+extra()*.0013,(.19+extra()*.001)/safe,.16/aspect):
   mode===2?Math.max(.041,span*factor,.026/aspect):Math.max(mode===3?.023:.035,span*factor,(p?.W||12)*.00165/aspect))/zoom
- if(guideUI?.job()?.type==='handcare')d=Math.max(.19,.138/aspect)
+ if(guideUI?.job()?.type==='handcare')d=Math.max(.158,.124/aspect)
+ framing.position.y=touchRoom*d/(2*h)
  camera.left=-d*aspect/2;camera.right=-camera.left;camera.top=d*.5;camera.bottom=-camera.top;camera.updateProjectionMatrix();render=true
 }
 new ResizeObserver(size).observe(stage);
@@ -169,7 +174,7 @@ function aim(v=0,reset=true){
  view=v;if(reset){zoom=1;pivot.position.set(0,0,0)}
  let h=getHand();if(!h)return;detail(h,mode===2||(mode===3&&!fullHand)||(mode===0&&v===4));let p=h.spec[id],q=new T.Quaternion(),o=V(),r=side==='R'?1:-1;
  if(guideUI?.job()?.type==='handcare'){
-  detail(h,false);space.position.set(0,-.008,0);space.quaternion.identity()
+  detail(h,false);space.position.set(0,-.044,0);space.quaternion.identity()
   pivot.rotation.set(0,guideUI.job().stage===2?Math.PI:0,0)
   if(flipped)facePivot();size();return
  }
@@ -189,6 +194,7 @@ function sync(){
  on('surface',a.finish||0);if(mode===3){refreshTools();if(guideUI.session())$('studio').hidden=!['art','file','paint','french'].includes(guideUI.job().type)||!!guideUI.session().u.blocked}
  on('lr',side==='R'?0:1);on('modes',mode);on('wear',+a.cap);on('finishes',a.art);on('colors',a.col);on('shapes',a.j);
  $('lr').style.visibility=mode===1?'hidden':'visible';$('wire').classList.toggle('on',wire);$('wire').setAttribute('aria-pressed',wire);
+ $('openShoot').hidden=!!guideUI.session()||mode!==0&&mode!==3
  $('pose').hidden=mode!==0;$('lesson').hidden=mode!==2;
  $('config').hidden=$('paint').hidden=!a.cap;
  $('len').value=a.E;
@@ -312,26 +318,7 @@ const lessons=[
  ['フラワー',11,['前半の花びら','後半の花びら','花の中心','確認'],['先が丸い道具を下ろし、小さな点を短く引いて花びらにします。','中心を囲むように手を移し、残りの花びらを描きます。','金色の点を中心に置き、まっすぐ持ち上げます。','上から花びらの間隔と中心の位置を確認します。']]
 ];
 function applicator(type){
- let g=new T.Group();g.scale.setScalar(.001);
- function add(geo,color,y,metal=.08,x=1,z=1){
- let m=new T.Mesh(geo,new T.MeshStandardMaterial({color,roughness:.28,metalness:metal}));
- m.position.y=y;m.scale.set(x,1,z);g.add(m);return m}
- if(type===3){
-  add(new T.SphereGeometry(.67,24,16),'#e8c290',.66,.62);
-  add(new T.CylinderGeometry(1.1,.32,8,22),'#d9ad86',5,.77)
- }else{
-  let rad=type===2?.14:1.38;
-  let br=add(new T.CylinderGeometry(type===2?.41:.74,rad,6.5,32),type===2?'#f9ece5':colors[current().col],3.28,.04,1.24,.34);
-  g.userData.bristles=br;
-  for(let i=-4;i<=4;i++){let fiber=add(new T.CylinderGeometry(.045,.03,5.7,6),type===2?'#ffe8db':'#572734',3.26,.03);fiber.position.x=i*rad*.19;fiber.position.z=.36;fiber.rotation.z=i*.014}
-  add(new T.CylinderGeometry(1.24,1,4,24),'#e2b088',8.3,.78)
- }
- add(new T.CylinderGeometry(1.67,1.23,30,40),'#481c33',24.4,.2)
- for(let i=0;i<5;i++)add(new T.CylinderGeometry(1.33,1.33,.105,32),'#e9be88',12+i*.38,.7)
- for(let i=0;i<3;i++)add(new T.TorusGeometry(1.16,.075,8,30),'#c89254',8.1+i*.38,.65).rotation.x=Math.PI/2
- add(new T.CylinderGeometry(1.47,1.43,1.85,40),'#bd8763',19,.64)
- add(new T.CylinderGeometry(1.4,1.39,.65,32),'#edc887',11.33,.73)
- return g
+ return demoApplicator(type,colors[current().col])
 }
 let fullHand=false
 function mountSolo(){
@@ -343,6 +330,7 @@ function mountSolo(){
  }else space.add(solo)
 }
 $('scope').onclick=()=>{
+ if(machine.active())machine.close()
  fullHand=!fullHand
  detail(getHand(),!fullHand);render=true;refreshTools()
 }
@@ -364,7 +352,7 @@ const rackUI=rack({$,list,buttons,on,items:()=>work().parts||[],save:parts=>{
 },mesh:()=>solo,redraw:()=>render=true,note})
 const machine=drill({
  $,on,click,sheet,cpu:!renderer.isWebGLRenderer,side:()=>side,id:()=>id,
- grip:()=>grip,facing:()=>flipped,source:()=>hands.R,target:()=>getHand().nails[id],turn:()=>turn,
+ grip:()=>grip,facing:()=>flipped,customer:getHand,source:()=>hands.R,target:()=>getHand().nails[id],turn:()=>turn,
  enabled:()=>mode===3&&!guideUI.session()&&!artMode&&!partsMode,cap:()=>current().cap,nail:work,solo:()=>solo,
  save:saveState,commit:commitLayer,render:()=>render=true,sync:syncWorkbench,
  prepare:()=>{fullHand=false;turn=align=anchor=alignPlaced=false;tool=0;aim(0)}
@@ -505,6 +493,9 @@ function hitNail(ray){
  }finally{origin.set(x,y,origin.z)}
 }
 function positionTool(){
+ const dot=$('touchPoint')
+ dot.hidden=stroke?.pointer.pointerType!=='touch'||turn||mode!==3||!stroke.insideStage
+ if(!dot.hidden)Object.assign(dot.style,{left:cursor.u*100+'%',top:cursor.v*100+'%'})
  const ring=$('footprint'),act=guideUI.gesture(),focus=$('partFocus')
  focus.hidden=true
  if(mode===3&&partsMode&&!turn&&solo){
@@ -523,7 +514,7 @@ function positionTool(){
   return
  }
  makeTool()
- const ray=pointerRay(),inside=isFace(hitNail(ray))
+ const ray=pointerRay(),inside=stroke?.insideStage!==false&&isFace(hitNail(ray))
  const foot=stroke?.foot||footprint(),scale=stage.clientHeight/(camera.top-camera.bottom)/1000
  const angle=tool===6&&act==='draw'?+$('fileAngle').value:+$('angle').value
  mountTool(handle,ray.ray.origin,foot,grip,angle,artMode?$('aColor').value:ink)
@@ -671,11 +662,11 @@ function fileStroke(xy,prev){
 }
 function trace(e){
  const str=stroke;str.pointer=e
- const active=pointerCursor(e,str)
+ const active=str.insideStage=pointerCursor(e,str)
  if(str.action==='aim'){alignPlaced=true;return}
  const ray=pointerRay(),hit=active?hitNail(ray):null
  if(str.action==='sheet'){seals.touch(str,isFace(hit)?{x:hit.uv.x,y:hit.uv.y}:null);return}
- if(str.action==='parts'){rackUI.trace(str,ray,isFace(hit)?hit:null,e);return}
+ if(str.action==='parts'){if(active)rackUI.trace(str,ray,isFace(hit)?hit:null,e);return}
  if(!isFace(hit)&&active&&str.action==='art'&&desk.tool()==='magnet'){
   const p=getHand().spec[id],l=solo.worldToLocal(ray.ray.origin.clone().setZ(0))
   const x=512*(.5+l.x*1000/p.W),y=896*(1-l.y*1000/(p.L+work().E))
@@ -790,10 +781,9 @@ stage.addEventListener('pointerdown',e=>{
  stage.setPointerCapture(e.pointerId)
  const action=seals.active()?'sheet':partsMode?'parts':align?'aim':artMode?'art':guideUI.gesture()
  stroke={action,pointer:e,distance:0,speed:10,id:e.pointerId}
- if(anchor&&action!=='parts'){
-   const b=stage.getBoundingClientRect()
-   stroke.dx=cursor.u-(e.clientX-b.left)/b.width;stroke.dy=cursor.v-(e.clientY-b.top)/b.height;anchor=false
- }
+ const locked=anchor&&action!=='parts'&&action!=='sheet'
+ Object.assign(stroke,pointShift(e.pointerType,stage.getBoundingClientRect(),locked,cursor,e.clientX,e.clientY))
+ if(locked)anchor=false
  if(action==='draw'&&tool!==6||action==='art'&&desk.tool()!=='magnet'){
   const base=polish({...work(),layer:null})
   stroke.base=base.image;base.dispose()
@@ -809,7 +799,7 @@ for(let ev of ['pointerup','pointercancel','lostpointercapture'])stage.addEventL
  if(ev==='pointerup'){
   const prev=stroke.pointer
   if(e.clientX!==prev.clientX||e.clientY!==prev.clientY)trace(e)
-  finishStroke()
+  finishStroke();render=true
  }
  else{cancelTouch()}},true)
 
@@ -821,7 +811,7 @@ function cancelTouch(){
  if(str.action==='rub')guideUI.rollback(str)
  else if(str.action==='sheet')seals.cancel()
  else if(str.action==='parts')rackUI.cancel(str)
- else if(str.action==='aim')return
+ else if(str.action==='aim'){render=true;return}
  else{dispose(solo);mountSolo();makeTool()}
  render=true;$('film').textContent=''
 }
@@ -929,6 +919,15 @@ $('quickArt').onclick=()=>{
  if(!guideUI.session())buttons('studioMode')[2].click()
  revealArt()
 }
+showcase({renderer,scene,names,load,
+ ready:()=>{
+  if($('studio').classList.contains('sealInProgress')){note('シールの貼り付けを完了するか、取り消してから撮影してください');return false}
+  return !!getHand()&&!stroke&&!guideUI.session()&&(mode===0||mode===3)
+ },
+ current:()=>{machine.stop();return {digit:id,side,close:mode===3}},
+ designs:h=>h.nails.map((n,j)=>h===getHand()&&mode===3&&j===id?solo:h.caps[j]),
+ resume:()=>{render=true}
+})
 changeSide('R');requestAnimationFrame(run)
 const normstr=t=>t.normalize('NFKC').toLowerCase().replaceAll(/\s/g,'');
 const tag=(t,value)=>{let a=document.createElement(t);a.textContent=value;return a}

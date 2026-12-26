@@ -31,7 +31,7 @@ if(window===window.top){
    if(!hit)throw Error('爪の範囲外 '+x+' '+y)
    const v=V(...hit.point).applyMatrix4(solo.matrixWorld).project(camera)
    const b=stage.getBoundingClientRect()
-   stage.dispatchEvent(new PointerEvent(type,{pointerType:'touch',pointerId:863,bubbles:true,buttons:1,
+   stage.dispatchEvent(new PointerEvent(type,{pointerType:'mouse',pointerId:863,bubbles:true,buttons:1,
     clientX:b.left+(1+v.x)*b.width/2,clientY:b.top+(1-v.y)*b.height/2}))
   }
   function path(points,cancel=false){
@@ -39,7 +39,7 @@ if(window===window.top){
    for(const point of points.slice(1))emit('pointermove',...point)
    const e=stroke?.pointer
    if(!e)throw Error('筆が触れていません')
-   stage.dispatchEvent(new PointerEvent(cancel?'pointercancel':'pointerup',{pointerType:'touch',pointerId:863,bubbles:true,buttons:0,clientX:e.clientX,clientY:e.clientY}))
+   stage.dispatchEvent(new PointerEvent(cancel?'pointercancel':'pointerup',{pointerType:'mouse',pointerId:863,bubbles:true,buttons:0,clientX:e.clientX,clientY:e.clientY}))
   }
   function cover(st,u){
    const e=st.effect,direct=e==='direct',special=direct||e==='ivory'||e==='rose'
