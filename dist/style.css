@@ -89,3 +89,58 @@ h1{font-size:1.1rem}#fingers{margin:6px 0 10px}section,#lesson{margin-top:13px;p
 #gel select,#area{border:1px solid var(--line);background:#fff8f8;color:inherit;border-radius:9px;padding:7px;font:12px system-ui}
 #shot[hidden]{display:none}
 #photoMsg{min-width:0;overflow-wrap:anywhere}
+/* Guided practice */
+#practice,.svline,#svcBody,#coursePanel{min-width:0}
+#practice{margin-bottom:10px}
+.svcStart{display:flex;justify-content:space-between;width:100%;gap:5px;padding:12px 14px;color:#772847;border:1px solid #e6c0cc;background:linear-gradient(105deg,#f7e5ea,#fdf4f4);font-size:.96rem;font-weight:600}
+.svcStart span+span{font-size:.875rem;font-weight:400}
+#fromDemo{margin-bottom:12px}
+.svline{display:flex;align-items:center;justify-content:space-between;gap:5px;flex-wrap:wrap}
+.svline button,#svcBody button{color:#872848;padding:7px 9px;min-height:40px}
+.svline .primary,#svcBody .primary{color:#fff}
+.svhead{padding:8px 16px;position:sticky;background:#fffcfb;top:0;z-index:2;border-bottom:1px solid var(--line)}
+#serviceDlg{width:min(540px,96vw);max-height:91dvh}
+#svcBody{padding:10px 17px 24px;line-height:1.65}
+#svcBody h3{font-size:1rem;margin:16px 0 6px;color:#83324e}
+#svcBody p{margin:6px 0 10px}
+#svcBody .choices{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px}
+#svcBody .choices button,#svcBody .option,#jobActions button:not(.primary),#jobControls button:not(.primary){border:1px solid var(--line);background:#fff;min-height:42px}
+#svcBody .choices button{text-align:left;justify-content:start;padding:9px 12px;color:#543441;font-size:.94rem}
+#svcBody .option{display:block;width:100%;text-align:left;margin-bottom:6px}
+#svcBody .svgo{display:flex;width:100%;font-size:1rem;min-height:46px;margin-top:13px}
+#svcBody small,#jobControls small,#coursePanel #jobCount{color:#815567;font-size:.84rem;line-height:1.6}
+#svcBody small,#jobControls small{display:block}
+#svcBody label{display:block;margin:12px 0}
+#svcBody select,#jobControls select{font:inherit;font-size:1rem;color:inherit;background:#fffafa;border:1px solid #d9b9c4;border-radius:11px;display:block;padding:10px;width:100%;min-width:0;max-width:100%}
+#svcBody label select{margin:4px 0}
+#svcBody .issue{color:#71304a;border-left:3px solid #a03a5a;padding-left:12px}
+#svcBody details{padding:10px 0}
+#courseName{color:#8e3352;font-size:1rem;flex:1}
+#courseProgress{width:100%;height:6px;display:block;margin:0 0 10px;accent-color:var(--rose);border:0;border-radius:8px;overflow:hidden}
+#courseProgress::-webkit-progress-bar{background:#f3e6ea}
+#courseProgress::-webkit-progress-value{background:var(--rose)}
+#jobTitle{font-size:1.04rem;flex:1}
+#jobHelp,#serviceAlert{line-height:1.55;margin:6px 0 9px}
+#jobControls label{font-weight:400;display:flex;align-items:center;gap:8px;min-height:39px;font-size:.92rem}
+#jobControls label input[type=checkbox]{width:20px;height:20px;accent-color:var(--rose)}
+#jobControls select{width:auto;flex:1}
+#jobControls output{min-width:52px;text-align:right}
+#jobControls .primary{min-height:42px;width:100%}
+#jobControls .on{color:#81284a;box-shadow:inset 0 0 0 1px var(--rose)}
+#jobActions{margin-top:9px;flex-wrap:nowrap}
+#jobActions button{flex:1;white-space:nowrap;padding:7px 4px}
+#jobActions .primary{flex:1.45}
+#serviceAlert{color:#922842;font-size:.9rem}
+#serviceAlert:empty{display:none}
+#coursePanel{border-bottom:1px solid var(--line)}
+#practice+ #studio .small{overflow-wrap:anywhere}
+#stage.activeLight{box-shadow:inset 0 0 100px #7d64dba8;background:radial-gradient(#efe5ff,#c7b6f6)}
+#stage.activeLight canvas{filter:drop-shadow(0 0 25px #9f66ef) hue-rotate(-26deg)}
+#stage.drying canvas{filter:brightness(1.07)}
+#practice.gesture #coursePanel>.svline:first-child{min-height:32px}
+#practice.gesture #coursePanel>.svline:first-child button{min-height:32px}
+@media(max-width:800px){#coursePanel .svline button{min-height:38px}#jobHelp{font-size:.96rem}#practice{margin-bottom:6px}#coursePanel #jobActions button{min-height:42px}}
+@media(max-width:365px){#svcBody{padding:8px 12px 20px}#svcBody .choices button{font-size:.875rem;padding:8px}#jobActions button{font-size:.82rem}.svcStart{padding:10px 8px;font-size:.9rem}}
+#fingers .hasWork{box-shadow:inset 0 -2px #b74b6d}
+#completePass{font-size:.875rem;color:#783951;margin:1px 0 4px}
+#jobControls .issue{font-size:.95rem;line-height:1.55;margin:8px 0}
