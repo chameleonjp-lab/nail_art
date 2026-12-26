@@ -118,5 +118,6 @@ export function record(key,s,onNext,onHand){
  if(routes?.length)tag('p','この指のオフ練習は「'+routes.map(i=>options[17][i]).join('」「')+'」から選べます。')
  if(s.target)button(digitName(s.target)+'の施術へ',()=>{close();onNext()},body,'primary svgo')
  else button('手全体で確認する',()=>{close();onHand()},body,'primary svgo')
+ if(!s.target)button('仕上がりを撮影',()=>{close();document.getElementById('openShoot').click()})
  button('自由施術に戻る',close)
 }

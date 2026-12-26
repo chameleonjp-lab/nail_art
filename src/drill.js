@@ -1,3 +1,5 @@
+import {buildHandpiece} from './handpiece.mjs'
+import {fitGrip} from './pad-contact.mjs'
 import * as T from 'three'
 import {stamp,COUNT} from './contact.mjs'
 import {optical} from './optics.js'
@@ -63,45 +65,7 @@ export function finishPass(old,str){
 export function handpiece(i){
  const root=new T.Group(),body=new T.Group(),rotor=new T.Group()
  root.scale.setScalar(.001);root.add(body);body.add(rotor)
- const h=heads[i],r=h.width/2
- function tube(p,y0,y1,r0,r1,col,metal=.6,arc=Math.PI*2){
-  const geo=new T.CylinderGeometry(r1,r0,y1-y0,32,1,false,0,arc)
-  const mesh=new T.Mesh(geo,new T.MeshStandardMaterial({color:col,metalness:metal,roughness:metal>.4?.26:.62}))
-  mesh.position.y=(y0+y1)*.5;mesh.userData.moving=true;p.add(mesh)
-  return mesh
- }
- const steel='#bfbdca',gold='#e1b884'
- if(i===2){
-  // Round crown. The widest section matches the painted circle.
-  const cap=new T.Mesh(new T.SphereGeometry(r,24,14),new T.MeshStandardMaterial({color:h.color,metalness:.56,roughness:.29}))
-  cap.position.y=r;cap.userData.moving=true;rotor.add(cap)
-  tube(rotor,r,3.5,r,r,h.color)
- }else{
-  tube(rotor,0,.24,r*.85,r,h.color,i?.47:.05)
-  tube(rotor,.24,3.5,r,r,h.color,i?.47:.05)
- }
- tube(rotor,3.5,3.8,r,.44,steel)
- tube(rotor,3.8,7.4,.44,.44,steel)
- for(let j=0;j<6;j++){
-  const line=tube(rotor,i===2?r:.24,3.48,r+.009,r+.009,j?'#674442':'#f5dfc9',.23,j?.075:.26)
-  line.rotation.y=j*Math.PI/3
-  if(h.dir){
-   const points=line.geometry.attributes.position
-   for(let k=0;k<points.count;k++){
-    const angle=h.dir*.15*points.getY(k)
-    const x=points.getX(k),z=points.getZ(k)
-    points.setX(k,x*Math.cos(angle)+z*Math.sin(angle));points.setZ(k,z*Math.cos(angle)-x*Math.sin(angle))
-   }
-   line.geometry.computeVertexNormals()
-  }
- }
- tube(rotor,4.3,4.82,.465,.465,i===3?'#a075af':'#ae5560')
- tube(body,7.25,8.3,.76,1.24,gold)
- tube(body,8.3,13,1.28,2.73,steel)
- tube(body,12.8,13.3,2.77,2.8,gold)
- tube(body,13.3,22,2.8,3.18,'#613049',.33)
- for(let j=0;j<6;j++)tube(body,14+.46*j,14.14+.46*j,2.9+.02*j,2.9+.02*j,'#c78f8c')
- tube(body,22,23,3.25,3.25,gold);tube(body,23,52,3.23,3.42,'#fff1e8',.2)
+ buildHandpiece(body,rotor,i,heads[i])
  root.userData.pose=(foot,side)=>body.quaternion.setFromUnitVectors(new T.Vector3(0,1,0),new T.Vector3(.68*side,-.51,.55).normalize())
  root.userData.spin=(a,dt)=>{if(running(a))rotor.rotation.y=(rotor.rotation.y+dt*3.4*a.speed*a.dir)%(Math.PI*2)}
  root.visible=false
@@ -184,17 +148,21 @@ export function supportHand(hand,cpu=false){
  })
  return group
 }
-export function supportPose(group,side,id,grip,facing,progress){
+export function supportPose(group,side,id,grip,facing,progress,customer){
  const [x,z]=pads[side][id][(grip<0?2:0)+Number(facing)]
  const turn=id===0&&!facing&&((side==='R')===(grip===1))?-12*grip:0
  group.rotation.z=(facing?Math.PI:0)+rad(turn)
  const away=(1-progress)**2
- group.position.set((x-20*grip*(facing?-1:1)*away)/1000,0,(z-12*away)/1000)
+ group.position.set(x/1000,0,z/1000)
  group.scale.x=grip
  if(group.userData.grip!==grip){
   group.userData.grip=grip
   for(const mesh of group.children)mesh.userData.flip(grip)
  }
+ const sign=grip*(facing?-1:1)
+ if(customer)fitGrip(group,customer,id,sign,progress)
+ group.position.x-=.020*sign*away
+ group.position.z-=.012*away
 }
 
 // Training coat is reversible and linked to its original artwork. It is the
@@ -294,7 +262,7 @@ export function drill(api){
   fraction=a.grip?Math.min(1,fraction+dt*3.8):Math.max(0,fraction-dt*3.8)
   if(fraction>0){
    if(group.parent!==api.target())api.target().add(group)
-   supportPose(group,api.side(),api.id(),api.grip(),api.facing(),fraction)
+   supportPose(group,api.side(),api.id(),api.grip(),api.facing(),fraction,api.customer())
   }else group.removeFromParent()
   if(fraction===1&&prev<1)display()
   if(!a.on)return prev!==fraction

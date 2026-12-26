@@ -178,7 +178,7 @@ export function transfers(api){
   let line=instructions[phase]
   if(placing){
    if(gel)line='シートの根元を爪の根元近く、左右の中央に合わせます。'
-   if(state.x!=null&&!allow)line=gel?'根元寄りの中央に指を置いてください。':'柄がはみ出ています。中央に寄せてください。'
+   if(state.x!=null&&!allow)line=gel?'照準を根元寄りの中央に合わせてください。':'柄がはみ出ています。中央に寄せてください。'
    if(allow&&needsTrim(state)&&!gel)line='横にはみ出した部分は、位置を決めてから切ります。'
   }
   if(phase==='press'&&gel)line='柔らかいシートを、中央の白い点から左右の金色の点へ押し広げます。'

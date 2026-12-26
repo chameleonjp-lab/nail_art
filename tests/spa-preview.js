@@ -21,7 +21,7 @@ if(window===window.top){
     const p=spa?V(x/1000,y/1000,0).applyMatrix4(space.matrixWorld):
      V(...spaContact(g.attributes.position.array,g.attributes.uv.array,g.index.array,x,y).point).applyMatrix4(solo.matrixWorld)
     p.project(camera)
-    const ev=new PointerEvent(j===0?'pointerdown':j===points.length?(cancel?'pointercancel':'pointerup'):'pointermove',{pointerId:311,buttons:1,bubbles:true,pointerType:'touch',clientX:b.left+(1+p.x)*b.width/2,clientY:b.top+(1-p.y)*b.height/2})
+    const ev=new PointerEvent(j===0?'pointerdown':j===points.length?(cancel?'pointercancel':'pointerup'):'pointermove',{pointerId:311,buttons:1,bubbles:true,pointerType:'mouse',clientX:b.left+(1+p.x)*b.width/2,clientY:b.top+(1-p.y)*b.height/2})
     ;(spa?stage.querySelector('.spaGuide'):stage).dispatchEvent(ev)
    }
   }
@@ -54,12 +54,12 @@ if(window===window.top){
       }
      }
      if(st.type==='handcare'){
-      const line=Array.from({length:20},(_,k)=>[0,48-4.5*k])
+      const line=Array.from({length:20},(_,k)=>[0,70-60*k/19])
       path(line,true,true);check($('nextJob').disabled,'中断失敗')
       if(!st.stage){
-       for(const y of [49,8,-33]){
+       for(const y of [70,40,10]){
         path(Array.from({length:26},(_,i)=>[10*Math.cos(i/4),y+10*Math.sin(i/4)]),true)
-        if(y>0)check($('nextJob').disabled,'手首か前腕を省略')
+        if(y>10)check($('nextJob').disabled,'手の甲か手首を省略')
        }
       }else{
        path([...line].reverse(),true);check($('nextJob').disabled,'逆順')

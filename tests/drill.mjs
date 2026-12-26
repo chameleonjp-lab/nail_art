@@ -1,3 +1,4 @@
+import {validateContact,stats} from './drill-contact.mjs'
 // Bundle alongside tests/models.mjs. Read the original geometry, joints and
 // weights from each GLB. Omit its images only (Node has no image loader).
 import assert from 'node:assert/strict'
@@ -33,6 +34,7 @@ for(const m of group.children){
  assert.ok(m.geometry.attributes.normal.array.every(Number.isFinite))
 }
 const source=group.children[0].geometry.attributes
+const neutral=source.position.array.slice()
 const xyz=V(),delta=V(),near=V()
 function assess(hand,id,grip,facing){
  const p=hand.spec[id],attr=hand.skin.geometry.attributes
@@ -47,7 +49,10 @@ function assess(hand,id,grip,facing){
   if(!cells.has(cell))cells.set(cell,[])
   cells.get(cell).push({pt,dir})
  }
- supportPose(group,hand.side,id,grip,facing,1);group.updateMatrixWorld(true)
+ for(const t of [.4,.72,.89,.96,1]){
+  supportPose(group,hand.side,id,grip,facing,t,hand);group.updateMatrixWorld(true)
+  validateContact(hand,id,group,t===1,[hand.side,id,grip,facing,t])
+ }
  const minD=[100,100],minN=[100,100]
  for(let i=0;i<source.position.count;i++){
   const k=source.skinIndex.getX(i)
@@ -68,7 +73,8 @@ function assess(hand,id,grip,facing){
  largestContactGap=Math.max(largestContactGap,...minD);deepest=Math.min(deepest,...minN)
  assert.ok(Math.max(...minD)<.55&&Math.min(...minN)>-.23,JSON.stringify([hand.side,id,grip,facing,minD,minN]))
  const origin=group.position.clone()
- supportPose(group,hand.side,id,grip,facing,0)
+ supportPose(group,hand.side,id,grip,facing,0,hand)
+ assert.deepEqual(source.position.array,neutral,'Skin stayed compressed after release')
  assert.ok(group.position.distanceTo(origin)>.02)
  assert.ok((group.position.x-origin.x)*grip*(facing?-1:1)<0)
  supportFits++
@@ -93,6 +99,22 @@ for(let head=0;head<heads.length;head++)for(const dir of [-1,1]){
  assert.equal(adjust(a,'dir',-dir),a);assert.equal(adjust(a,'head',(head+1)%4),a)
  assert.equal(adjust(a,'grip',false).on,false)
  const device=handpiece(head)
+ let triangles=0,draws=0
+ device.traverse(m=>{
+  if(!m.isMesh)return
+  draws++;triangles+=m.geometry.index.count/3
+  for(const key of ['position','normal','color'])assert.ok(m.geometry.attributes[key].array.every(Number.isFinite))
+ })
+ assert.ok(draws<=16&&triangles<20000,'Excessive rotary geometry')
+ const tip=device.getObjectByName(head?'Fluted head':'Abrasive sleeve').geometry.attributes.position
+ let radius=0,firstY=Infinity
+ for(let i=0;i<tip.count;i++){
+  radius=Math.max(radius,Math.hypot(tip.getX(i),tip.getZ(i)))
+  firstY=Math.min(firstY,tip.getY(i))
+ }
+ assert.ok(Math.abs(radius*2-heads[head].width)<.004)
+ assert.equal(firstY,0)
+
  for(const sign of [1,-1]){
   mountTool(device,new T.Vector3(.01,0,0),area(a),sign,35,'#ffeeee')
   const rotor=device.children[0].children[0],angle=rotor.rotation.y
@@ -131,4 +153,4 @@ for(let head=0;head<heads.length;head++)for(const dir of [-1,1]){
  }
 }
 for(const bad of [NaN,Infinity,-1,1.5,8])assert.equal(ready({...initial(),on:true,grip:true,head:bad}),false)
-console.log({supportFits,largestContactGap,deepest,angleCases,cutCases})
+console.log({stats,supportFits,largestContactGap,deepest,angleCases,cutCases})

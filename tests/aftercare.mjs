@@ -33,7 +33,7 @@ for(let [k,y] of stations.entries()){
  assert(circleAt(k,path));assert(!circleAt((k+1)%3,path))
  assert(!circleAt(k,path.slice(0,15)));assert(!longStroke(path))
 }
-const line=Array.from({length:44},(_,i)=>({x:0,y:50-i*2}))
+const line=Array.from({length:44},(_,i)=>({x:0,y:72-i*1.5}))
 assert(longStroke(line));assert(!longStroke(line.reverse()));assert(!longStroke(stations.map(y=>({x:0,y}))))
 assert(!ready({type:'bath'},{water:0,done:true}))
 assert(!ready({type:'handcare'},{zones:2,done:true}))

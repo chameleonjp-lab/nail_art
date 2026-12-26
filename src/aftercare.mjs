@@ -24,21 +24,21 @@ export function handSteps(wet){
   before:wet?[{type:'bath',title:'指先を浸す',help:'水面を爪の根元まで上げ、指を水から出すように水面を下げます。',p:[5],risk:[3]},rub('水分を取る','タオルで両脇と中央を拭き、青い水滴を取ります。','towel',[5],90)]:[],
   after:rub('浮いた模擬膜を取り除く','根元の淡い帯だけを端から端までなぞります。模型の膜がある部分だけが変化します。','loose',[7],85),
   hand:[
-   ['手の甲から前腕へ','点線の内側で円を描きます。手の甲、手首、前腕の順に1か所ずつ指を離します。',88],
-   ['スクラブを拭き取る','手の甲から前腕へ、3つの印を結ぶようにひと続きで拭きます。',88],
-   ['手のひらと前腕を保湿','手のひらから前腕まで、印に沿ってローションを広げます。',89]
+   ['手の甲を円でなぞる','点線の内側で円を描きます。指の付け根、手の甲、手首の順に1か所ずつ指を離します。',88],
+   ['スクラブを拭き取る','指の付け根から手首へ、3つの印を結ぶようにひと続きで拭きます。',88],
+   ['手のひらを保湿','指の付け根から手首まで、印に沿ってローションを広げます。',89]
   ].map(([title,help,p],stage)=>({type:'handcare',title,help,stage,p:[p],risk:[3]}))
  }
 }
-export const stations=[49,8,-33]
+export const stations=[70,40,10]
 export function longStroke(line){
  if(line.length<3)return false
  let next=0
  for(let i=0;i<line.length;i++){
   const {x,y}=line[i]
-  if(!Number.isFinite(x+y)||Math.abs(x)>23||y>78||y< -62)return false
-  if(i&&Math.hypot(x-line[i-1].x,y-line[i-1].y)>27)return false
-  if(Math.hypot(x,y-stations[next])<=15)next++
+  if(!Number.isFinite(x+y)||Math.abs(x)>23||y>88||y< -4)return false
+  if(i&&Math.hypot(x-line[i-1].x,y-line[i-1].y)>23)return false
+  if(Math.hypot(x,y-stations[next])<=12)next++
   if(next===3)return true
  }
  return false

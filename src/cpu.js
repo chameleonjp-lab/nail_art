@@ -4,6 +4,9 @@ export function makeRenderer(){
  const c=document.createElement('canvas');
  const gl=c.getContext('webgl2',{antialias:true,alpha:true,powerPreference:'low-power'});
  if(gl)return new T.WebGLRenderer({canvas:c,context:gl,alpha:true,antialias:true});
+ return softwareRenderer()
+}
+export function softwareRenderer(capture=false){
  let el=document.createElement('canvas'),ctx=el.getContext('2d'),W,H,frame,depth;
  let key="",staticPixels,staticZ;const textures=new WeakMap(),mapped=new WeakMap();
  function texel(m){
@@ -14,11 +17,11 @@ export function makeRenderer(){
     if(!c){let a=document.createElement('canvas');a.width=img.width;a.height=img.height;
       c={w:a.width,h:a.height,context:a.getContext('2d',{willReadFrequently:true})};textures.set(m,c)
       const clear=()=>{a.width=0;c.px=null;textures.delete(m);m.removeEventListener('dispose',clear)}
-      m.addEventListener('dispose',clear)}
+      if(!capture)m.addEventListener('dispose',clear)}
     c.context.drawImage(img,0,0);c.px=c.context.getImageData(0,0,c.w,c.h).data;c.version=m.version;return c;
  }
  const pos=new T.Vector3(),norm=new T.Vector3(),nmat=new T.Matrix3(),bm=new T.Matrix4();
- function draw(mesh,scale){
+ function draw(mesh,scale,camera){
     let geom=mesh.geometry,at=geom.attributes,N=at.position.count,faces=geom.index?.array;
     let skin=mesh.isSkinnedMesh,mat=mesh.material,tex=texel(mat.map),wire=mesh.children.some(a=>a.userData.w&&a.visible);
     let rgb=mat.color.clone().convertLinearToSRGB(),vertices=mapped.get(geom),gloss=mat.roughness<.48;
@@ -33,7 +36,7 @@ export function makeRenderer(){
         norm.transformDirection(bm);
       }
       pos.applyMatrix4(mesh.matrixWorld);norm.applyNormalMatrix(nmat);
-      vertices[j]=W*.5+pos.x*scale;vertices[j+1]=H*.5-pos.y*scale;vertices[j+2]=pos.z;
+      vertices[j]=W*.5+(pos.x-camera.position.x)*scale;vertices[j+1]=H*.5-(pos.y-camera.position.y)*scale;vertices[j+2]=pos.z;
       let light=.735+.29*Math.max(-.26,-.47*norm.x+.5*norm.y+.72*norm.z)+.07*Math.max(0,norm.x)+.032*norm.z;
       vertices[j+3]=light;
       vertices[j+4]=Math.pow(Math.max(0,-.31*norm.x+.18*norm.y+.933*norm.z),gloss?68:23)*(gloss?82:9)+Math.pow(Math.max(0,.37*norm.x-.26*norm.y+.89*norm.z),110)*(gloss?49:3)
@@ -80,7 +83,7 @@ export function makeRenderer(){
       }
     }
  }
- return {domElement:el,setPixelRatio(){},setSize(w,h){let ratio=Math.min(1.6,1050/Math.max(w,h));w=Math.round(w*ratio);h=Math.round(h*ratio);if(w===W&&h===H)return;W=el.width=w;H=el.height=h;frame=ctx.createImageData(W,H);depth=new Float32Array(W*H)},
+ return {domElement:el,setPixelRatio(){},setSize(w,h){let ratio=capture?1:Math.min(1.6,1050/Math.max(w,h));w=Math.round(w*ratio);h=Math.round(h*ratio);if(w===W&&h===H)return;W=el.width=w;H=el.height=h;frame=ctx.createImageData(W,H);depth=new Float32Array(W*H)},
  render(scene,camera){
     if(!frame)return;scene.updateMatrixWorld(true);const scale=H/(camera.top-camera.bottom);
     const base=[],dynamic=[];
@@ -90,11 +93,11 @@ export function makeRenderer(){
     let newkey=dynamic.length?[W,H,scale,...base.map(o=>o.id+'_'+o.geometry.id+'_'+o.matrixWorld.elements.join(',')+'_'+o.children.some(n=>n.userData.w&&n.visible))].join(':'):'';
     if(key&&key===newkey){frame.data.set(staticPixels);depth.set(staticZ)}
     else{
-      depth.fill(-10);frame.data.fill(0);for(let o of base)draw(o,scale);
+      depth.fill(-10);frame.data.fill(0);for(let o of base)draw(o,scale,camera);
       if(newkey){staticPixels=frame.data.slice();staticZ=depth.slice()}else{staticPixels=null;staticZ=null}
       key=newkey
     }
-    for(let o of dynamic)draw(o,scale);ctx.putImageData(frame,0,0)
+    for(let o of dynamic)draw(o,scale,camera);ctx.putImageData(frame,0,0)
   }
  }
 }

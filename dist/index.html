@@ -1,16 +1,17 @@
-<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Nail Studio ｜ 手と爪の立体アトラス</title><link rel="stylesheet" href="style.css?v=8"><meta name="theme-color" content="#fcf9f8"></head>
+<!doctype html><html lang="ja"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Nail Studio ｜ 手と爪の立体アトラス</title><link rel="stylesheet" href="style.css?v=9"><meta name="theme-color" content="#fcf9f8"></head>
 <body><header><div class="logo"><svg viewBox="0 0 38 38" width="36" height="36" fill="none" stroke="currentColor" stroke-width="1.4"><path d="M18 32C7 30 3 20 5 12c9 2 13 8 13 20Zm2 0c11-2 15-12 13-20-9 2-13 8-13 20ZM13 16C13 10 16 5 19 3c3 2 6 7 6 13M19 11v15"/></svg>Nail Studio</div>
 <nav id="modes" aria-label="表示モード"><button class="on">手のモデル</button><button>爪のモデル</button><button>施術デモ</button><button>自由施術</button></nav>
 <div class="tools"><button id="openbook"><i data-icon="book"></i>図鑑</button><button id="reset" aria-label="初期状態に戻す"><i data-icon="reset"></i><span>リセット</span></button></div></header>
-<main><div id="stage"><div id="viewport"></div><div id="partFocus" aria-hidden="true" hidden></div><div id="footprint" aria-hidden="true" hidden></div><div id="load"><span></span>モデルを準備中</div>
+<main><div id="stage"><div id="viewport"></div><div id="touchPoint" aria-hidden="true" hidden></div><div id="partFocus" aria-hidden="true" hidden></div><div id="footprint" aria-hidden="true" hidden></div><div id="load"><span></span>モデルを準備中</div>
 <div id="float"><div id="lr" class="seg" aria-label="お客様の手"><button class="on">右手</button><button>左手</button></div><button id="facing" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M5 4h11a4 4 0 0 1 4 4v2M4 14v2a4 4 0 0 0 4 4h11M4 12h16" /><circle cx="8" cy="7.9" r="1.4"/><circle cx="16" cy="16.2" r="1.4"/></svg>対面</button><button id="wire"><i data-icon="mesh"></i>メッシュ</button></div>
 <div id="zoom"><button id="zplus" aria-label="拡大">＋</button><button id="zminus" aria-label="縮小">−</button><button id="center" aria-label="視点を戻す"><i data-icon="fit"></i></button></div>
 <div id="viewbar" class="seg"></div><div id="loadernote"></div></div>
 <aside><div class="line"><h1 id="title">ネイルデザイン</h1><span id="film" hidden></span><button id="pose"><i data-icon="hand"></i>指を曲げる</button></div><div id="fingers" class="seg"></div>
+<button id="openShoot" aria-haspopup="dialog"><i data-icon="camera"></i>仕上がりを撮影</button>
 <div id="workbench" hidden>
 <div class="benchrow"><span>持ち手</span><div class="seg" id="grip" aria-label="道具を持つ手"><button>右持ち</button><button>左持ち</button></div>
 <button id="hoverOnly" aria-pressed="false">位置合わせ</button></div>
-<div id="contactStatus" role="status"></div></div>
+<div class="touchHelp">指より上の照準が、道具の当たる位置です。</div><div id="contactStatus" role="status"></div></div>
 <div id="practice" hidden>
 <button id="chooseService" class="svcStart"><span>工程に沿って施術</span><span>コースを選ぶ</span></button>
 <div id="coursePanel" hidden>
@@ -56,7 +57,7 @@
 <div class="line"><label for="jSize">サイズ</label><input id="jSize" type="range" min=".5" max="7" step=".1" value="2"><output id="jSizeOut"></output></div>
 <div class="line"><label for="jAngle">回転</label><input id="jAngle" type="range" min="-180" max="180" step="5" value="0"><output id="jAngleOut"></output></div>
 <div class="line"><button id="jPrevious">前のパーツ</button><button id="jNext">次のパーツ</button><button id="jCopy">複製</button></div>
-<p>爪をタップして配置し、指で動かします。点線で囲んだパーツは種類・色・サイズ・角度を変更できます。別の飾りを足すときは「新しく置く」を選びます。</p>
+<p>照準を爪に合わせて配置し、ドラッグで動かします。点線で囲んだパーツは種類・色・サイズ・角度を変更できます。別の飾りを足すときは「新しく置く」を選びます。</p>
 </div>
 <div class="line" id="editRow"><button id="ink" class="primary"><span></span>筆の色を調整</button><button id="rotate">回転</button><button id="undo">戻す</button><button id="redo">進む</button></div>
 <div id="paintKit"><button id="dToggle" aria-controls="dPanel" aria-expanded="false" hidden>電動マシン</button>
@@ -105,4 +106,14 @@
 <p>色 A か B を選び、下のパレットで色を入れ替えます。</p><div id="tray"></div>
 <p>写真や色番号から近い2色と割合を自動で探します。光の吸収と散乱を3色で近似します。色差は0に近いほど画面の目標色に近くなります。撮影時の照明や顔料によって、実物のジェルの発色とは異なります。</p></div></dialog>
 <dialog id="book"><div class="btop"><div class="line"><h1>ネイル図鑑</h1><button id="close" aria-label="閉じる">×</button></div><input id="search" type="search" placeholder="技法・形・道具を検索" aria-label="図鑑を検索"><div id="filters" class="seg"><button class="on">爪の形</button><button>技術・アート</button><button>器具・材料</button><button>安全</button></div></div><div id="items"></div></dialog>
-<script src="./studio.js?v=8"></script></body></html>
+<dialog id="shoot" aria-labelledby="shotTitle">
+<div class="line"><h1 id="shotTitle">仕上がりを撮影</h1><button id="endShoot" aria-label="撮影を閉じる">×</button></div>
+<div class="shootGrid"><div class="plate"><img id="photograph" alt="仕上がったネイル"><p id="shotStatus" role="status"></p></div>
+<div class="shootChoices">
+<h2>ポーズ</h2><div id="frames"></div>
+<div id="shotSide" aria-label="手"></div><div id="shotFinger" aria-label="大きく写す指"></div>
+<h2>光の当たり方</h2><div id="shotAngle"></div>
+<h2>背景</h2><div id="tones"></div>
+<a id="saveShot" download>写真を保存</a>
+</div></div></dialog>
+<script src="./studio.js?v=9"></script></body></html>
