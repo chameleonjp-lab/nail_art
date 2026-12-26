@@ -126,8 +126,9 @@ const parts={
   await o.kid('artKinds',1);await o.p.$eval('[data-art="13"]',e=>e.click());await o.wait(300);o.check('3-3 説明と次へ',await o.seen('#directions')&&await o.seen('#aStep')&&await o.p.$eval('#directions',e=>e.scrollWidth<=e.clientWidth+1))
   await o.draw([.1,.1]);o.check('3-3 進まない理由',(await o.note()).length>8,await o.note())
   const was=await looks(o);await o.tap('#sample',500);o.check('2-1 知らせと戻す',await o.seen('#loadernote button'),await o.note());await o.tap('#loadernote button');o.check('2-1 1回で戻る',await looks(o)===was)
-  await o.tap('#sample',500);o.check('3-4 次の行動',await o.seen('#aCopy')&&await o.seen('#aStep'));await o.tap('#aCopy');o.check('3-4 写す画面',await o.p.isVisible('#copyDlg'));await o.tap('#copyClose')
-  await o.p.locator('#artList').scrollIntoViewIfNeeded();await o.tap('#artList');await o.p.$eval('[data-art="16"]',e=>e.click());await o.wait(250);o.check('2-7 重なることを知らせる',await o.seen('#loadernote button'),await o.note());await o.tap('#loadernote button');o.check('2-7 前の絵を消せる',await o.ask('!work().layer'))
+  await o.tap('#sample',500);await o.tap('#undo');o.check('2-1 使い終えた「戻す」は消える',!await o.p.locator('#loadernote button').count()&&await looks(o)===was);await o.tap('#sample',500);o.check('3-4 次の行動',await o.seen('#aCopy')&&await o.seen('#aStep'));await o.tap('#aCopy');o.check('3-4 写す画面',await o.p.isVisible('#copyDlg'));await o.tap('#copyClose')
+  await o.p.locator('#artList').scrollIntoViewIfNeeded();await o.tap('#artList');await o.p.$eval('[data-art="16"]',e=>e.click());await o.wait(250);o.check('2-7 重なることを知らせる',await o.seen('#loadernote button'),await o.note());await o.kid('fingers',4);o.check('2-7 指を替えると消える',!await o.p.locator('#loadernote button').count());await o.kid('fingers',2)
+  await o.p.locator('#artList').scrollIntoViewIfNeeded();await o.tap('#artList');await o.p.$eval('[data-art="17"]',e=>e.click());await o.wait(250);await o.tap('#loadernote button');o.check('2-7 前の絵を消せる',await o.ask('!work().layer'))
  }],[phone,async o=>{
   await o.make('parts');await o.tab(5);o.check('4-1 柄が見える',await o.seen('#sealCards button'));const n=await o.ask('history.length');await o.kid('sealCards',2);await o.draw([.5,.5])
   o.check('4-1 2操作で貼れる',await o.ask('!!work().layer&&history.length')===n+1,await o.note());await o.draw([.05,.97]);o.check('4-1 端でもはみ出さない',await o.ask('history.length')===n+2)

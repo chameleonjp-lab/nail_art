@@ -1,5 +1,13 @@
-<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nail Studio 第11版｜実装計画と検証結果</title><style>
-body{font:16px/1.82 -apple-system,BlinkMacSystemFont,sans-serif;margin:auto;max-width:840px;background:#fcf8f6;color:#382d34;padding:24px 5vw 80px;overflow-wrap:anywhere}a{color:#91345c;text-underline-offset:4px}h1{font:600 1.48rem/1.55 serif;color:#60213c;margin:25px 0}h2{font-size:1.13rem;line-height:1.6;margin-top:28px}header{letter-spacing:.09em;color:#853552;font-weight:650;border-bottom:1px solid #dfc5ca;padding-bottom:16px}section{border-top:1px solid #dfc5ca;margin-top:28px;padding-top:10px}table{border-collapse:collapse;width:100%;font-size:.93rem}td,th{padding:10px;border:1px solid #ebd5da;text-align:left}th{background:#f3e3e8}details{border-top:1px solid #eddadd;padding:12px 0}summary{color:#782744;cursor:pointer;font-weight:600}nav{display:flex;gap:15px;flex-wrap:wrap}li{margin-bottom:10px}#qa{background:white;border:1px solid #ebd5da;border-radius:16px;padding:0 19px}strong{color:#782744} @media(max-width:600px){table,tbody,tr,td{display:block}thead{display:none}tr{margin-bottom:15px}td:first-child{background:#f4e5e9;font-weight:650}#qa{padding:0 12px}td{font-size:.95rem}td{border-bottom:0}td:last-child{border-bottom:1px solid #ebd5da}}</style><header>NAIL STUDIO　 /　11</header><p><a href="./">施術画面に戻る</a></p><nav><a href="#plan">実装計画</a><a href="#qa">検証結果</a><a href="#arts">44種の工程</a><a href="#research">調査資料</a></nav><div id="plan"><h1>Nail Studio 第11版　作る場所と学ぶ場所を分ける</h1>
+<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nail Studio 第12版｜実装計画と検証結果</title><style>
+body{font:16px/1.82 -apple-system,BlinkMacSystemFont,sans-serif;margin:auto;max-width:840px;background:#fcf8f6;color:#382d34;padding:24px 5vw 80px;overflow-wrap:anywhere}a{color:#91345c;text-underline-offset:4px}h1{font:600 1.48rem/1.55 serif;color:#60213c;margin:25px 0}h2{font-size:1.13rem;line-height:1.6;margin-top:28px}header{letter-spacing:.09em;color:#853552;font-weight:650;border-bottom:1px solid #dfc5ca;padding-bottom:16px}section{border-top:1px solid #dfc5ca;margin-top:28px;padding-top:10px}table{border-collapse:collapse;width:100%;font-size:.93rem}td,th{padding:10px;border:1px solid #ebd5da;text-align:left}th{background:#f3e3e8}details{border-top:1px solid #eddadd;padding:12px 0}summary{color:#782744;cursor:pointer;font-weight:600}nav{display:flex;gap:15px;flex-wrap:wrap}li{margin-bottom:10px}#qa{background:white;border:1px solid #ebd5da;border-radius:16px;padding:0 19px}strong{color:#782744} @media(max-width:600px){table,tbody,tr,td{display:block}thead{display:none}tr{margin-bottom:15px}td:first-child{background:#f4e5e9;font-weight:650}#qa{padding:0 12px}td{font-size:.95rem}td{border-bottom:0}td:last-child{border-bottom:1px solid #ebd5da}}</style><header>NAIL STUDIO　 /　11</header><p><a href="./">施術画面に戻る</a></p><nav><a href="#plan">実装計画</a><a href="#qa">検証結果</a><a href="#arts">44種の工程</a><a href="#research">調査資料</a></nav><div id="plan"><h1>Nail Studio 第12版　使いづらい所を直す</h1>
+<p>作品が思わぬ形で変わること、次に何をすればよいか分からないこと、手間がかかることを、この順に直しました。</p>
+<ul>
+<li>スマホでは、色・筆・形・アート・パーツを横に動かす列に並べ、縦にめくる量を減らしました。</li>
+<li>道具欄を閉じても、色と筆の列は残ります。</li>
+<li>ほかの指まで変わる操作や、前の絵が消える操作では、その場に「戻す」を出します。</li>
+<li>シールは「すぐ貼る」で、柄を選んで爪を押すだけで貼れます。10段階の手順は「手順どおりに貼る」に残しました。</li>
+</ul>
+<h1>Nail Studio 第11版　作る場所と学ぶ場所を分ける</h1>
 <p>最初にトップページを開き、「作る」「学ぶ」「作品一覧」から選びます。</p>
 <table>
 <thead>
@@ -138,7 +146,44 @@ body{font:16px/1.82 -apple-system,BlinkMacSystemFont,sans-serif;margin:auto;max-
 OPI French Illusion は土台と先端の固定を分け、Magnet Ombre Effect は左右の色を固定前になじませる。Daily Charme Blooming Gel は未硬化の下地で広がり、Maniology は版から拾って移す。操作用の距離や時間、強度、判定幅は近似。化学反応や製品の安全性を予測するものではない。</p>
 </details>
 </details>
-</div><section id="qa"><h1>第11版の検証結果</h1>
+</div><section id="qa"><h1>第12版の検証結果</h1>
+<p>全機能を操作して見つけた使いづらい点を、<a href="https://github.com/chameleonjp-lab/nail_art/blob/main/docs/fix-plan.md">修正計画</a>の35項目にまとめ、すべて直しました。爪の形状、材料、工程の判定は変えていません。シールには、これまでの手順のほかに、爪を1回押すだけの「すぐ貼る」を加えました。</p>
+<table>
+<thead>
+<tr>
+<th>検査</th>
+<th>結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>計画の35項目</td>
+<td>390×664、320×500、750×330、768×950の画面を指で触る操作で調べ、203件が合格しました。</td>
+</tr>
+<tr>
+<td>数値の検査</td>
+<td><code>scripts/verify.sh</code> の18組が通りました。「すぐ貼る」は6種を爪の中央と両端に貼り、柄が爪の縁で切れないことと、1枚を1回で戻せることを加えて調べました。</td>
+</tr>
+<tr>
+<td>作る流れ</td>
+<td>202項目が通りました。</td>
+</tr>
+<tr>
+<td>もとからの機能</td>
+<td>18コース、アート44種、シール3種74項目、電動マシン18項目、ケアとオフ58項目、立体造形140項目、指の位置260項目、撮影が完了しました。</td>
+</tr>
+<tr>
+<td>画面の幅</td>
+<td>320・390・402・430ピクセルで、欄の外へのはみ出しは0件でした。横に動かして選ぶ列は、列そのものが画面に収まることを調べています。</td>
+</tr>
+<tr>
+<td>動画</td>
+<td>直したあとの画面と手で撮り直しています。</td>
+</tr>
+</tbody>
+</table>
+<p>確認はソフトウェア描画のChromiumで行いました。実機のスマートフォンでの指の感触、描画の速さ、動画の再生、画像の保存は確認していません。</p>
+<h1>第11版の検証結果</h1>
 <p>トップ、作品の保存と一覧、学ぶページ、動画、道具欄の開閉、10本すべてが写るポーズを加えました。爪の形状、材料、工程の判定は第9版と同じです。例外は2つあります。ヤスリは、爪の外まで払っても先端に触れていれば削れるようにしました。手のモデルは、親指の先が外へ折れていたのを直しました。</p>
 <p>親指の最後の関節は、横へ右手で10.4度、左手で5.0度傾いていました。<a href="https://doi.org/10.1177/1753193420986122">0〜19歳の4,720人のX線写真を調べた研究</a>では、この傾きは平均0.2度、標準偏差1.5度です。横の傾きを0度にし、ほかの指が骨に対して4〜9度前へ倒れているのに合わせて、親指も6度前へ倒しました。電動マシンで指を支える手は、押さえる位置が変わらないことを40通りで確認しました。</p>
 <table>

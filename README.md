@@ -137,3 +137,16 @@ Node.js 24 で `node tests/service.mjs` と `node tests/verify.mjs` を実行し
 - お手本6種の画像 dist/samples.webp は `node scripts/samples.mjs`、動画 dist/guide.mp4 と dist/technique.mp4 は `node scripts/film.mjs guide` と `node scripts/film.mjs technique` で作り直します。どちらも先頭に `NODE_PATH=$(npm root -g)` を付けます。動画には ffmpeg と、`npm install --no-save @fontsource-variable/noto-sans-jp` で入る字幕用の書体も必要です。動画は実際の画面を台本どおりに操作して撮影しているので、画面を変えたら撮り直してください。
 
 `bash scripts/verify.sh` は18組を実行します。画面検査は、コース・ケアとオフ・立体造形・シールを `#learn/practice`、それ以外を `#make/qa` で開いて実行します。
+
+## 第12版　使いづらい所を直す
+
+直した35項目と、それぞれを測った結果は [修正計画](docs/fix-plan.md) にあります。操作で変わったのは次の点です。
+
+- 幅800ピクセル以下か高さ540ピクセル以下の画面では、色・筆・形・アート・パーツが横に動かす列になります。道具欄を閉じても1列だけ残り、そのまま色や筆を替えられます。
+- シールは「すぐ貼る」が最初に出ます。切る、水に浸すといった手順は「手順どおりに貼る」で行います。
+- パーツは、種類を押すと次に置く物が変わり、置いた物は変わりません。選んでいるパーツの「複製」「外す」は爪の画面に出ます。
+- 電動マシンは「準備して回す」で、足りない準備を順番に行います。練習用の膜は、途中でやめると外れます。
+- 調色は、入れた色番号をそのまま使います。2色を混ぜて近づける計算は「2色で近づける」を押したときだけ行います。
+- 接触幅や速さの数字は「筆の細かい設定」で出せます。
+
+指で触る操作の検査は `NODE_PATH=$(npm root -g) node tests/phone.mjs` で実行します。`guide,colour` のように名前を付けると、その部分だけを調べます。esbuild と three、Playwright と Chromium が必要です。

@@ -185,6 +185,8 @@ function note(t,act){
  timer=setTimeout(()=>note(''),act?6500:Math.max(2400,t.length*110))
  if(!t)clearTimeout(timer)
 }
+// Its button belongs to the change and the finger it was shown for.
+const dropOffer=()=>{if($('loadernote').classList.contains('act'))note('')}
 const undoNote=t=>note(t,['戻す',()=>$('undo').click()])
 function extra(){return Math.max(0,...sel[side].map(s=>s.cap?s.E-8:0))}
 let spaLayer,bath
@@ -268,6 +270,7 @@ function cleanDemo(){
 // The hidden copy on the hand only needs rebuilding when leaving this view.
 let editedCap,practised=false
 function show(reset=true){
+ dropOffer()
  const sealing=seals.started()
  spaLayer?.close();spaLayer=null;bath?.remove();bath=null;$('stage').classList.remove('caring')
  machine.close()
@@ -768,7 +771,7 @@ function restoreDesign({sel:next,lighting}){
  const q=pivot.quaternion.clone();aim(view,false);pivot.quaternion.copy(q);sync()
 }
 function restore(state){
- merging='';touched()
+ merging='';touched();dropOffer()
  if(state.sel)restoreDesign(state);else restoreStep(state)
  refreshHistory()
 }
@@ -783,7 +786,7 @@ function restoreStep({file,layer,parts,artBase,chosen,seq,removal,sheetKind,shee
  if(partsMode)rackUI.refresh()
 }
 function saveState(merge=''){
- touched();if($('loadernote').classList.contains('act'))note('')
+ touched();dropOffer()
  if(merge&&merge===merging)return
  merging=merge
  history.push(snapshot());if(history.length>30)history.shift();future=[];refreshHistory()

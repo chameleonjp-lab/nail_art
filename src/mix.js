@@ -51,15 +51,15 @@ export function mixer(open,apply){
   return /^[a-f0-9]{6}$/.test(v)?'#'+v:/^[a-f0-9]{3}$/.test(v)?'#'+[...v].map(c=>c+c).join(''):null
  }
  // False while the typed number is not a colour yet, so nothing is applied by mistake.
- function typed(){
+ function typed(ask=true){
   const col=read()
-  if(!col){$('codeMsg').textContent='色番号は、#ff66aa のように0〜9とa〜fの6文字で入れてください。';$('code').focus();return false}
+  if(!col){$('codeMsg').textContent='色番号は、#ff66aa のように0〜9とa〜fの6文字で入れてください。';if(ask)$('code').focus();return false}
   if(col!==target){goal(col);exact()}
   return true
  }
  $('target').oninput=e=>{goal(e.target.value);exact()}
  $('code').oninput=()=>{const col=read();$('codeMsg').textContent='';if(col&&$('code').value.trim().replace('#','').length===6){goal(col);exact()}}
- $('code').onchange=typed
+ $('code').onchange=()=>typed(false)
  $('auto').onclick=()=>{if(typed())auto()}
  $('exact').onclick=()=>{if(typed())exact()}
  $('cancelMix').onclick=()=>dlg.close()
