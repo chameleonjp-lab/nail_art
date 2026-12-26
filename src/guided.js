@@ -56,9 +56,9 @@ export function controller(api){
  function idle(){
   cancelAnimationFrame(pending);pending=0;flash(null);pass=null
   $('practice').hidden=api.mode()!==3
-  $('coursePanel').hidden=true;$('chooseService').hidden=false
+  $('coursePanel').hidden=true
   $('studio').hidden=api.mode()!==3
-  for(const el of [$('clearArt'),$('coat'),$('file'),$('see'),$('scope'),$('tools'),$('ink'),$('paintKit').querySelector(':scope > .small')])el.hidden=false
+  for(const el of [$('clearArt'),$('coat'),$('file'),$('tools'),$('ink'),$('paintKit').querySelector(':scope > .small')])el.hidden=false
   $('practice').classList.remove('gesture')
   api.protectLayer(false)
  }
@@ -75,6 +75,7 @@ export function controller(api){
  function choose(){
   const reservation=[...sessions.entries()].find(([k,s])=>s.target===key())
   if(reservation){api.note(digitName(reservation[0])+'を先に仕上げてください');return}
+  if(sessions.has(key())){api.beginMode();return}
   const src=api.stored(key())
   pick(key(),(i,v,art,target)=>{
    create(i,v,art,target)
@@ -82,9 +83,8 @@ export function controller(api){
   },!!(src.cap||src.natural?.layer||src.natural?.parts?.length),k=>sessions.has(k)||[...sessions.values()].some(s=>s.target===k),(src.cap?src:src.natural)?.removal)
  }
  $('chooseService').onclick=choose
- $('fromDemo').onclick=()=>{if(sessions.has(key()))api.beginMode();else choose()}
  function abort(){
-  sessions.delete(key());redraw();api.note('開始前に戻しました')
+  sessions.delete(key());api.learn();api.note('開始前に戻しました')
  }
  function retry(){
   let s=session();s.draft=clone(s.start);s.form=s.startForm;initStep(s);redraw()
@@ -125,7 +125,7 @@ export function controller(api){
    api.commit(s.draft);sessions.delete(k)
    if(s.target&&!sessions.has(s.target))create(7,0,s.art,null,s.target)
    redraw()
-   record(k,s,()=>api.move(s.target),api.hand)
+   record(k,s,()=>api.move(s.target),api.hand,api.keep)
    return
   }
   if(st.type==='light'||st.type==='wait')flash(null)
@@ -151,7 +151,7 @@ export function controller(api){
   if(st.type==='inspect')hint.textContent=st.v.map(v=>['正面','側面','先端','裏側'][v]+(u.seen.includes(v)?' ✓':' 未確認')).join('　')+
    (u.inspection.ok?'':' ／ '+u.inspection.faults+'。調整して再確認してください。')+
    (s.draft.cap||[8,16].includes(s.c)?'　'+u.inspection.details:'')
-  if(st.type==='rub'){$('completePass').disabled=u.cover<55||u.cover>=100;$('completePass').textContent=u.cover<55?'55%から残りを仕上げられます':u.cover>=100?'全面を仕上げました':'残りを仕上げる'}
+  if(st.type==='rub'){$('completePass').disabled=u.cover<55||u.cover>=100;$('completePass').textContent=u.cover<55?'あと '+(55-u.cover)+'% で、残りを自動で仕上げられます':u.cover>=100?'全面を仕上げました':'残りを仕上げる'}
   if(st.type==='rub')hint.textContent='作業範囲 '+u.cover+'%　目標 '+st.minimum+'%'+(u.cover>=st.minimum&&u.cover<100?'　残りは次の工程で仕上げます。':'')
   careHint(st,s,pass,hint,$('completePass'))
   careStatus(st,s,hint,pass,api)
@@ -183,7 +183,7 @@ export function controller(api){
   $('practice').classList.toggle('gesture',showTools)
   $('coat').hidden=st.type!=='paint';$('file').hidden=st.type!=='file'
   $('tools').hidden=$('ink').hidden=st.type==='file'
-  $('clearArt').hidden=$('see').hidden=$('scope').hidden=true
+  $('clearArt').hidden=true
   $('paintKit').querySelector(':scope > .small').hidden=true
   $('courseName').textContent=digitName(key())+'　'+courses[s.c][0]+(s.c===7?(s.target?' 1/2':' 2/2'):'')
   $('courseProgress').max=s.steps.length;$('courseProgress').value=s.index+1
@@ -332,7 +332,7 @@ export function controller(api){
  function enter(){
   idle()
   let s=session(),st=job();if(!s)return
-  $('coursePanel').hidden=false;$('chooseService').hidden=true
+  $('coursePanel').hidden=false
   let u=s.u
 
   if(st.type==='file')api.tool(6)
@@ -397,7 +397,7 @@ export function controller(api){
   }
   str.last=[x,y];str.mark=true
  }
- return {session,job,enter,inspect,gesture,mark,runStroke,has:k=>sessions.has(k),reset(){sessions.clear();idle()},
+ return {session,job,choose,enter,inspect,gesture,mark,runStroke,has:k=>sessions.has(k),reset(){sessions.clear();idle()},
   keepPass(){flush();session().u.mask=pass.save()},
   rollback(str){if(str.action==='rub'&&pass){if(str.backup)pass.undo(str.backup);flush()}},
   guidedTip:()=>job()?.type==='french'&&session().u.guide!==false,

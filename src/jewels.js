@@ -28,7 +28,10 @@ function object(type,color){
  function shape(points,col=color,d=.105,z=.026){
   const outline=new T.Shape(points.map(([x,y])=>new T.Vector2(x,y)))
   const g=new T.ExtrudeGeometry(outline,{depth:d,bevelThickness:.026,bevelSize:.018,bevelSegments:2,steps:1})
-  return add(g,0,0,z,col,.55)
+  const plate=add(g,0,0,z,col,.55,.72)
+  // A flat face would flash white all at once if it were polished like a bead.
+  plate.material.clearcoat=.12;plate.material.clearcoatRoughness=.6
+  return plate
  }
  function crystal(n=10,ratio=1,drop=false){
   const vertices=[],faces=[]

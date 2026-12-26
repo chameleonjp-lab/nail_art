@@ -168,7 +168,37 @@ const traySteps=['cut','trim','slide','peel','soak']
 export function transfers(api){
  const panel=by('sealPanel'),table=by('sealTray'),advance=by('sealNext'),prompt=by('sealGuide')
  table.getContext("2d").setTransform(2,0,0,2,0,0)
- let state,base,pointer,frame,rest
+ let state,base,pointer,frame,rest,first,started=false
+ // The quick way puts a finished sheet where the nail is pressed. The way with
+ // every step stays as practice.
+ let way=0,quick=null
+ const cards=['water','gel'].flatMap(kind=>['花','葉','月'].map((name,pattern)=>({kind,pattern,name:kind==='gel'?'全面の'+name:name})))
+ for(const c of cards){
+  const b=document.createElement('button'),p=document.createElement('canvas'),t=document.createElement('span')
+  p.width=p.height=96
+  if(c.kind==='gel')enamel(p.getContext('2d'),{pattern:c.pattern,angle:0},21,3,54,90)
+  else design(p.getContext('2d'),{pattern:c.pattern,angle:0},48,48,45)
+  t.textContent=c.name;b.append(p,t);by('sealCards').append(b)
+ }
+ // The nearest place where the whole motif stays on the nail.
+ function settled(p){
+  const s={...quick},{rx,ry}=disc({...s,x:.5,y:.5}),clamp=(v,a,b)=>Math.max(a,Math.min(b,v))
+  return s.kind==='gel'?{...s,x:.5,y:.93}:{...s,x:clamp(p.x,.012+rx,.988-rx),y:clamp(p.y,s.edge+.014+ry,.988-ry)}
+ }
+ function show(s){
+  const tx=api.solo().material.map,c=tx.image.getContext('2d')
+  c.drawImage(base,0,0)
+  if(s){film(c,s);c.drawImage(base,0,0,5,5,0,0,5,5)}
+  tx.needsUpdate=true;api.render()
+ }
+ function face(){
+  const q=!!quick
+  panel.classList.toggle('quick',q);api.on('sealWay',way)
+  api.on('sealCards',q?cards.findIndex(c=>c.kind===quick.kind&&c.pattern===quick.pattern):-1)
+  if(q){by('sealAngleRow').hidden=false;by('sealAngle').value=quick.angle;by('sealDeg').textContent=quick.angle+'°'}
+ }
+ api.click('sealCards',i=>{if(quick){Object.assign(quick,{kind:cards[i].kind,pattern:cards[i].pattern});face()}})
+ api.click('sealWay',i=>{way=i;if(state||quick)open()})
  function update(message){
   if(!state)return
   const {kind,phase}=state,placing=phase==='place',gel=kind==='gel'
@@ -196,6 +226,7 @@ export function transfers(api){
   advance.disabled=placing?!allow:phase!=='cure'
   by('sealAgain').textContent=phase==='done'?'もう1枚':'やり直す'
   by('studio').classList.toggle('sealInProgress',phase!=='done')
+  started=phase!=='done'&&phase!==first
  }
  function draw(s){
   if(!base||!api.solo())return
@@ -216,10 +247,12 @@ export function transfers(api){
  function dropPointer(){
   pointer=null;cancelAnimationFrame(frame)
  }
+ let last={}
  function close(){
   dropPointer()
-  if(base){draw(null);base.width=0;base=null}
-  state=rest=null;panel.hidden=true
+  if(quick)last={kind:quick.kind,pattern:quick.pattern,angle:quick.angle}
+  if(base){if(quick)show(null);else draw(null);base.width=0;base=null}
+  state=rest=quick=null;started=false;panel.hidden=true
   by('studio').classList.remove('sealInProgress')
  }
  function open(){
@@ -227,11 +260,17 @@ export function transfers(api){
   const uv=api.solo().geometry.attributes.uv
   let edge=0
   for(let i=49*54;i<49*55;i++)edge=Math.max(edge,uv.getY(i))
+  if(!way){
+   quick={...newSheet('water',Math.min(.46,edge)),pattern:0,angle:0,...last,edge:Math.min(.46,edge)}
+   base=copy(api.solo().material.map.image);panel.hidden=false
+   api.front();face();return
+  }
+  face()
   state={...newSheet(by('sealType').value,Math.min(.46,edge)),pattern:by('sealMotif').selectedIndex}
   const position=api.solo().geometry.attributes.position
   if(state.kind==='gel'&&position)rest=Float32Array.from({length:49*55},(_,i)=>position.getZ(i))
   base=copy(api.solo().material.map.image)
-  panel.hidden=false
+  panel.hidden=false;first=state.phase
   api.front();update()
  }
  by('sealType').onchange=by('sealAgain').onclick=()=>{if(state)open()}
@@ -240,6 +279,7 @@ export function transfers(api){
   state={...state,pattern:by('sealMotif').selectedIndex};draw(state);update()
  }
  by('sealAngle').oninput=()=>{
+  if(quick){quick.angle=+by('sealAngle').value;by('sealDeg').textContent=quick.angle+'°';return}
   if(state?.phase!=='place')return
   state={...state,angle:+by('sealAngle').value};draw(state);update()
  }
@@ -293,6 +333,7 @@ export function transfers(api){
  window.addEventListener('blur',interrupt)
  document.addEventListener('visibilitychange',()=>{if(document.hidden)interrupt()})
  function touch(str,p){
+  if(quick){if(p)show(str.sheet=settled(p));return}
   if(!state||!table.hidden||state.phase==='cure'||state.phase==='done')return
   str.sheetPoints??=[]
   if(str.sheetPoints.length<256)str.sheetPoints.push(p)
@@ -300,9 +341,18 @@ export function transfers(api){
   draw(trace(state,str.sheetPoints,false))
  }
  function finish(str){
+  if(quick){
+   if(!str.sheet)return
+   const layer=finishedSheet({...str.sheet,phase:'done'},api.work().layer)
+   if(!layer){show(null);api.note('アートの型を外してから貼ってください');return}
+   api.save();if(quick.kind==='gel')rememberSheet(api.work())
+   api.commit(layer);api.cure()
+   base.width=0;base=copy(api.solo().material.map.image)
+   api.note(quick.kind==='gel'?'爪全体に貼りました':'貼りました。続けて、別の所にも貼れます');return
+  }
   if(!state||!str.sheetPoints)return
   state=trace(state,str.sheetPoints)
   draw(state);update()
  }
- return {open,close,touch,finish,active:()=>!!state,cancel:()=>draw(state)}
+ return {open,close,touch,finish,started:()=>started,active:()=>!!(state||quick),quick:()=>!way,cancel:()=>quick?show(null):draw(state)}
 }

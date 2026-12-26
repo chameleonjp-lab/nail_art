@@ -5,7 +5,7 @@ import {readFileSync} from 'node:fs'
 import {Box3,BufferGeometry,Float32BufferAttribute,Matrix4,Mesh,Scene,Vector3} from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {forms,shape} from '../src/forms.mjs'
-import {photoRig,compose,styles,renderPlate} from '../src/showcase.js'
+import {photoRig,compose,styles,renderPlate,pair} from '../src/showcase.js'
 
 async function hand(side){
  const bytes=readFileSync('dist/Salon_'+side+'.glb')
@@ -71,8 +71,17 @@ function separated({group,tips},side,label){
 }
 const stats={poses:0,frames:0,nailPairs:0,pairedFrames:0,minFrameFraction:1,minHandGapMM:Infinity}
 assert.equal(forms.length,20)
-assert.equal(styles.length,6)
+assert.equal(styles.length,7)
 const hands=await Promise.all(['L','R'].map(hand))
+// The end of the thumb continues its bone: no sideways lean, no backward bend.
+for(const h of hands){
+ const bones=h.photo.skin.skeleton.bones,k=h.spec[0].k,at=i=>bones[i].getWorldPosition(new Vector3())
+ h.photo.model.updateMatrixWorld(true)
+ const e=h.photo.nails[0].matrixWorld.elements,along=at(k).sub(at(k-1)).normalize()
+ const on=i=>along.dot(new Vector3(...e.slice(i,i+3)).normalize())
+ const lean=Math.atan2(on(0),on(4))*180/Math.PI,bend=Math.atan2(on(8),on(4))*180/Math.PI
+ assert(Math.abs(lean)<2&&bend>2&&bend<12,'Thumb '+[h.side,lean,bend])
+}
 const prior=globalThis.document
 globalThis.document={createElement:()=>({getContext:()=>({})})}
 try{
@@ -81,7 +90,7 @@ try{
   for(const style of styles.keys())for(const digit of style===4?[0,1,2,3,4]:[1])for(const turn of [-12,0,12]){
    const label=[form,length,style,digit,turn]
    const poses=hands.map(h=>compose(h,h.designs,style,digit,turn))
-   for(const set of style===5?[poses]:poses.map(p=>[p])){
+   for(const set of pair(style)?[poses]:poses.map(p=>[p])){
     const vp=frame(set,style)
     stats.frames++
     for(const pose of set){
@@ -101,7 +110,8 @@ try{
       stats.minFrameFraction=Math.min(stats.minFrameFraction,shortest*.5)
      }
     }
-    if(style===5){
+    if(pair(style)){
+     if(style===6)assert.deepEqual(set.map(p=>p.focus.length),[5,5],'All ten nails are framed')
      // Includes both posed skin surfaces, thumbs and natural nails.
      const [top,bottom]=set.map(p=>new Box3().expandByObject(p.group,true))
      const gap=1000*(top.min.y-bottom.max.y)
@@ -117,7 +127,7 @@ try{
  if(prior===undefined)delete globalThis.document
  else globalThis.document=prior
 }
-assert.equal(stats.frames,2280)
-assert.equal(stats.nailPairs,4800)
-assert.equal(stats.pairedFrames,120)
+assert.equal(stats.frames,2400)
+assert.equal(stats.nailPairs,5600)
+assert.equal(stats.pairedFrames,240)
 console.log(stats)

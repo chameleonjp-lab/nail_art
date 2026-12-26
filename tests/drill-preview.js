@@ -25,7 +25,7 @@ if(window===window.top){
   const support=()=>getHand().nails[id].children.find(n=>n.userData.grip)
   let count=0
   try{
-   buttons('modes')[3].click();$('dToggle').click()
+   openMode(3);$('dToggle').click()
    check(machine.active()&&!$('dPanel').hidden,'パネル')
    const before=work().layer
    $('dFilm').click()

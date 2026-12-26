@@ -27,7 +27,7 @@ if(window===window.top){
   }
   function slide(n){const a=$('jobControls').querySelector('input');a.value=n;a.dispatchEvent(new Event('input'))}
   try{
-   buttons('modes')[3].click()
+   openMode(3)
    for(const [course,k,v] of [[3,1,1],[17,2,0],[17,3,6]]){
     buttons('fingers')[k].click()
     $('chooseService').click();find(spaCourses[course][0]).click()

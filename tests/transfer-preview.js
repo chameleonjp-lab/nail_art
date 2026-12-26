@@ -46,14 +46,14 @@ if(window===window.top){
    point(cancel?'pointercancel':'pointerup',...points.at(-1))
   }
   try{
-   buttons('modes')[3].click()
+   openMode(3)
    await tick()
    for(const [index,material] of ['water','sticker','gel'].entries()){
     kind=material
     const gel=kind==='gel',sticker=kind==='sticker'
     const before=work().layer,x=sticker?.155:.50,y=gel?.92:.49
     if(sticker!==flipped)$('facing').click()
-    buttons('studioMode')[3].click()
+    openTab(4);buttons('sealWay')[1].click()
     $('sealType').value=kind;$('sealType').dispatchEvent(new Event('change'))
     $('sealMotif').selectedIndex=index;$('sealMotif').dispatchEvent(new Event('change'))
     await tick()
@@ -98,7 +98,7 @@ if(window===window.top){
     $('redo').click();check(work().layer===result,'やり直し')
     if(gel){
      check(work().sheetBase?.layer===before&&work().removal?.[0]===6,'復元後の下地')
-     buttons('studioMode')[0].click()
+     openTab(2)
      $('chooseService').click()
      const btn=t=>[...$('svcBody').querySelectorAll('button')].find(b=>b.textContent===t)
      btn(sheetCourses[17][0]).click()
