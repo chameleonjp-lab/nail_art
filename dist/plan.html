@@ -1,0 +1,187 @@
+<!DOCTYPE html><html lang="ja"><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nail Studio 第6版｜実装計画と検証結果</title><style>
+body{font:16px/1.82 -apple-system,BlinkMacSystemFont,sans-serif;margin:auto;max-width:840px;background:#fcf8f6;color:#382d34;padding:24px 5vw 80px;overflow-wrap:anywhere}a{color:#91345c;text-underline-offset:4px}h1{font:600 1.48rem/1.55 serif;color:#60213c;margin:25px 0}h2{font-size:1.13rem;line-height:1.6;margin-top:28px}header{letter-spacing:.09em;color:#853552;font-weight:650;border-bottom:1px solid #dfc5ca;padding-bottom:16px}section{border-top:1px solid #dfc5ca;margin-top:28px;padding-top:10px}table{border-collapse:collapse;width:100%;font-size:.93rem}td,th{padding:10px;border:1px solid #ebd5da;text-align:left}th{background:#f3e3e8}details{border-top:1px solid #eddadd;padding:12px 0}summary{color:#782744;cursor:pointer;font-weight:600}nav{display:flex;gap:15px;flex-wrap:wrap}li{margin-bottom:10px}#qa{background:white;border:1px solid #ebd5da;border-radius:16px;padding:0 19px}strong{color:#782744} @media(max-width:600px){table,tbody,tr,td{display:block}thead{display:none}tr{margin-bottom:15px}td:first-child{background:#f4e5e9}td{border-bottom:0}td:last-child{border-bottom:1px solid #ebd5da}}</style><header>NAIL STUDIO　 /　06</header><p><a href="./">施術画面に戻る</a></p><nav><a href="#plan">実装計画</a><a href="#qa">検証結果</a><a href="#arts">44種の工程</a><a href="#research">調査資料</a></nav><div id="plan"><h1>Nail Studio 第6版　施術再現の実装計画書</h1>
+<p>2026年12月26日　基準は第5版 b4797e0。対象は手の施術とアート44種。各材料の処理を次の順で組み合わせる。</p>
+<ol>
+<li>磁性ジェル、棒・丸・馬蹄形の磁石、距離、方向、やり直し、花弁、先端の再着磁と二色ぼかしを扱う。固定した層は動かず、指を傾けると光だけが動く。ミラー、偏光、オーロラ、ガラス、ラメと撮影光を比較する。</li>
+<li>固定済みの下地と動く色を分離。透明色の重なり、にじみ、引き混ぜ、インク、糸引き、ぼかしを扱う。固めた色を再度引っ張れないこと。</li>
+<li>筆圧、角度、速度、含み、二色の位置、爪の幅と曲面、対面と左右を調べる。爪の外や裏側から塗らず、磁石は非接触で操作する。</li>
+<li>花弁、水滴、ニット、キルト、鱗の高さ、押し花とフィルムの封入、接着、重なり、チェーンの曲面追従を確認する。</li>
+<li>スタンプの塗布・かき取り・転写、裏彩色、ホイル圧着、型とテープの剥離、シールの密着、吹付けと粉の操作を分ける。</li>
+<li>甘皮、研磨、先端と側面、フォーム、チップの密着、ジェルとアクリルの造形、補修、フィルインと材料別オフ。残す厚みと取り除く範囲を区別する。</li>
+</ol>
+<p>44種それぞれで正しい操作、誤った道具、無操作、固定後の変更を検査する。画面上で実際に確認した範囲と数値検査を分ける。見本操作でコースの合格にしない。
+OPI French Illusion は土台と先端の固定を分け、Magnet Ombre Effect は左右の色を固定前になじませる。Daily Charme Blooming Gel は未硬化の下地で広がり、Maniology は版から拾って移す。操作用の距離や時間、強度、判定幅は近似。化学反応や製品の安全性を予測するものではない。</p></div><section id="qa"><h1>検証結果</h1>
+<p><strong>44種類すべてで最後の工程まで進みました。</strong> 完成した形が実物と同じかどうかは、この数に含めていません。</p>
+<h2>マグネットを試す</h2>
+<p>「磁石・ジェル・アート 44種」を開き、27番のキャッツアイで「塗布」を押します。爪の上を斜めになぞり、光の帯を作ってください。棒・丸・馬蹄形を切り替えられます。角度や距離を変えたら、もう一度なぞると差が分かります。距離を0にすると、接触を避けるため操作が止まります。</p>
+<p>硬化前は「粒子を戻す」で作り直せます。「次へ」→「硬化」の後は、指で回すか「光の向き」を変えます。模様は固定されたまま、明るく見える位置が変わります。28番では土台を先に固定してから先端を作り、21番では花びらに塗った範囲へ磁石を寄せます。仕上がりから確認する場合は「見本を試す」を押します。見本を出すとその指の表示が入れ替わり、「戻す」で直前の状態に戻せます。</p>
+<h2>どこまで試したか</h2>
+<table>
+<thead>
+<tr>
+<th>項目</th>
+<th>試した内容と結果</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>44種の操作</td>
+<td>見本と同じ順番で描画、道具の変更、硬化を含む354操作を処理。全種で描画結果か光の記録、立体パーツを確認。誤った道具、入力なし、範囲外、数値異常、硬化後の再着磁など、計1,613件の拒否を確認。</td>
+</tr>
+<tr>
+<td>ブラウザ</td>
+<td>パソコン用の検証ブラウザで、爪の座標を画面上の位置に変換し、タッチを模した入力を送りました。全44種で工程終了、戻す、やり直すを確認。82回の途中キャンセルで未確定の操作が残らないことも確認。見本表示を施術コースの合格には使いません。</td>
+</tr>
+<tr>
+<td>小さい画面</td>
+<td>320×568、390×844、402×874、430×932の表示枠で、27番の磁石を使う画面を確認。主な操作欄の横幅超過は各0件。端末の画面上部や下部の余白、指で隠れる範囲は対象外。</td>
+</tr>
+<tr>
+<td>筆と立体</td>
+<td>左右10本、形10通り、延長4通りの計400条件で、3,200通りの接触範囲と対面100条件を検査。別に手の姿勢486件、装飾360件を検査。水滴・花弁・ニットなどは高さ、別作りの装飾は配置も確認。</td>
+</tr>
+<tr>
+<td>材料と手入れ</td>
+<td>27通りの描き方を使う35種の169筆を検査。ケアの形状300条件を確認。施術全体の進行は770通り、7,130工程で試し、条件不足や停止中の先送りを14,260回防ぎました。これは工程を管理する部分の検査です。</td>
+</tr>
+</tbody>
+</table>
+<h2>検証中に直した点</h2>
+<p>花の丸磁石が次のキャッツアイに残って光が輪になることがありました。技法の磁石工程に入ると、その技法の形・距離・角度に戻します。硬化操作を取り消した時も、再び描ける向きに戻すようにしました。爪の外から少し寄せた磁石と、接触する距離、硬化済みの面を分けて再検査しています。</p>
+<p>連続試験中にブラウザのタブが一度停止しました。原因は特定できませんでした。表示に使い終えた画像を解放し、編集中は手全体の見えない爪の作り直しを減らしたうえで、同じ44種類を再試験しました。最終候補では44件が完了しました。</p>
+<h2>再現の限界</h2>
+<p>ブラウザで全種を通したのは、描画を中央処理装置で代行する簡易表示です。通常の立体表示については描画用プログラムの組み立てとデータの受け渡しを検査しました。iPhone 17 ProのSafari実機での見え方、連続操作時の速度、端末の発熱は未確認です。全種の写真や施術動画を同じ照明・角度で重ね合わせる試験はしていません。</p>
+<p>磁性粒子や液の動き、接着、気泡、皮膚、削り量は画面上の近似です。スタンプのかき取りや粉払いなど、一部はボタンで進めます。操作の合否は位置、方向、工程などで決め、細部の美しさは採点しません。製品の使用量や硬化時間の判断には使えません。</p>
+<p>参考にした追加の手順は、<a href="https://orlybeauty.com/pages/orly-fx-magnetic-tool-how-to-velvet-nails">ORLYの磁石</a>、<a href="https://dailycharme.com/collections/best-sellers/products/daily-charme-blooming-gel">にじみ用の下地</a>、<a href="https://dailycharme.com/collections/cute-easy-spring-foil-transfer-nails/products/daily-charme-foil-transfer-gel">ホイル転写</a>、<a href="https://www.nsinails.com.au/blogs/news/how-to-attach-rhinestones-to-nails">ストーンの固定</a>、<a href="https://dailycharme.com/products/dreamy-opalescent-glass-film-paper">ガラス調フィルム</a>、<a href="https://www.rakuten.ne.jp/gold/bynaillabo/s/howto/how-seal/">シール</a>です。続く各項目に、実装との対応と資料を載せています。</p></section><section id="arts"><h1>44種の工程と観察点</h1><p>技法名を開くと、操作の順番と仕上がりの確認点が表示されます。最後の硬化はゲーム内の確定操作です。</p><details><summary>01　王道フレンチ</summary><p>淡い地色と白い先端</p><p>見本の検査では4操作で完成し、不正な入力や工程を18件拒否しました。</p><ol><li>先端を弧に沿って塗る</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　正面から両端の高さ、真上から弧の深さを見る。</p></details><details><summary>02　スキニー／細フレンチ</summary><p>ごく細い先端色</p><p>見本の検査では3操作で完成し、不正な入力や工程を13件拒否しました。</p><ol><li>細筆で先端をつなぐ</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　爪幅の違う指で線の太さを見比べる。</p></details><details><summary>03　斜めフレンチ</summary><p>斜めに切り替わる先端</p><p>見本の検査では5操作で完成し、不正な入力や工程を23件拒否しました。</p><ol><li>先端に斜めの境界を引く</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　左右の手で傾きを反転するか指定する。</p></details><details><summary>04　ダブルフレンチ</summary><p>二重の弧</p><p>見本の検査では6操作で完成し、不正な入力や工程を26件拒否しました。</p><ol><li>最初の弧を描く</li><li>ライトでこの層を固定</li><li>間隔を空けて2本目を引く</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　中央だけ間隔が狭くなっていないか。</p></details><details><summary>05　ハーフムーン</summary><p>根元の半月を残す、または別色にする</p><p>見本の検査では6操作で完成し、不正な入力や工程を25件拒否しました。</p><ol><li>根元に型を置く</li><li>根元の型の周りを塗る</li><li>型をはがす</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　根元の皮膚との間隔と半月の対称性を見る。</p></details><details><summary>06　ネガティブスペース</summary><p>地色や透明部分を意図的に残す</p><p>見本の検査では6操作で完成し、不正な入力や工程を25件拒否しました。</p><ol><li>余白にテープを貼る</li><li>型の上から色を吹く</li><li>型をはがす</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　透明の保護膜と色のない領域を分ける。</p></details><details><summary>07　ガラスフレンチ</summary><p>先端に砕いたガラスのような反射</p><p>見本の検査では12操作で完成し、不正な入力や工程を58件拒否しました。</p><ol><li>先端にラメを集める</li><li>先端にガラス片をのせる</li><li>透明ジェルで覆う</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　横から突出を確認し、手を振って反射を見る。</p></details><details><summary>08　カラーグラデーション</summary><p>先端へ濃くなる色</p><p>見本の検査では7操作で完成し、不正な入力や工程を33件拒否しました。</p><ol><li>薄く広げる</li><li>先端にたたき重ねる</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　境界の帯と左右の濃度差を見る。</p></details><details><summary>09　縦グラデーション</summary><p>左右で色が変わる</p><p>見本の検査では7操作で完成し、不正な入力や工程を33件拒否しました。</p><ol><li>左に色を置く</li><li>右に別色を置く</li><li>境界を縦になじませる</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　境界を広げすぎて両色が濁っていないか。</p></details><details><summary>10　チーク／オーラ</summary><p>中心に色が集まり周辺へ薄くなる</p><p>見本の検査では5操作で完成し、不正な入力や工程を23件拒否しました。</p><ol><li>中央に色を置く</li><li>周囲をたたく</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　爪周りまで一色になっていないか。</p></details><details><summary>11　ベイビーブーマー</summary><p>乳白の先とピンク系の根元が溶け合う</p><p>見本の検査では11操作で完成し、不正な入力や工程を53件拒否しました。</p><ol><li>透ける色を重ねる</li><li>先端を弧に沿って塗る</li><li>白の境界をぼかす</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　白い境界線が残る場合はフレンチに近くなる。</p></details><details><summary>12　ラメグラ</summary><p>粒の密度で作る明暗</p><p>見本の検査では7操作で完成し、不正な入力や工程を33件拒否しました。</p><ol><li>先端にラメを集める</li><li>少量を根元方向へ散らす</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　色の透明度と粒数を別に見る。</p></details><details><summary>13　ドット</summary><p>丸い点の反復</p><p>見本の検査では7操作で完成し、不正な入力や工程を33件拒否しました。</p><ol><li>点を2回以上置く</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　玉の量と点の直径、点の間隔を見る。</p></details><details><summary>14　ボーダー</summary><p>横に走る平行線</p><p>見本の検査では4操作で完成し、不正な入力や工程を18件拒否しました。</p><ol><li>横に帯を引く</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　横から見た両端の途切れを確認。</p></details><details><summary>15　チェック</summary><p>縦横の帯が交差する格子</p><p>見本の検査では10操作で完成し、不正な入力や工程を48件拒否しました。</p><ol><li>縦に帯を引く</li><li>横に重ねる</li><li>細線を足す</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　交差部の濃さと帯の間隔を見る。</p></details><details><summary>16　ツイード</summary><p>織物のような不均一な短線</p><p>見本の検査では16操作で完成し、不正な入力や工程を78件拒否しました。</p><ol><li>縦のかすれを重ねる</li><li>別色を横に重ねる</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　整いすぎた格子に見えないか。</p></details><details><summary>17　ピーコック</summary><p>羽状に引き込まれた色</p><p>見本の検査では12操作で完成し、不正な入力や工程を58件拒否しました。</p><ol><li>平行線を引く</li><li>間に別色を引く</li><li>横切って引き抜く</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　固定前に色が一体化していないか。</p></details><details><summary>18　スパイダーライン</summary><p>糸状に連なる極細線</p><p>見本の検査では5操作で完成し、不正な入力や工程を23件拒否しました。</p><ol><li>離れた2点に糸を張る</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　皮膚に残る材料がないか確認。</p></details><details><summary>19　ワンストローク</summary><p>花びらの内外が異なる二色</p><p>見本の検査では7操作で完成し、不正な入力や工程を33件拒否しました。</p><ol><li>二色の平筆を押し、弧を描いて抜く</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　一筆の中に二色と中間色が残るか。</p></details><details><summary>20　ブルーミングフラワー</summary><p>縁が広がる花びら</p><p>見本の検査では8操作で完成し、不正な入力や工程を35件拒否しました。</p><ol><li>専用の下地を塗る</li><li>色を置いて広がりを見る</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　隣の花弁とつながる前に輪郭を確認。</p></details><details><summary>21　マグネットフラワー</summary><p>花びらの光と金属風の縁</p><p>見本の検査では16操作で完成し、不正な入力や工程を76件拒否しました。</p><ol><li>花弁に磁性ジェルを塗る</li><li>磁石で光を集める</li><li>ライトでこの層を固定</li><li>縁を金属色でなぞる</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　花弁の光と縁の反射を分けて見る。</p></details><details><summary>22　べっ甲</summary><p>透ける琥珀色と濃い斑点</p><p>見本の検査では18操作で完成し、不正な入力や工程を86件拒否しました。</p><ol><li>透ける色を重ねる</li><li>茶の斑を置く</li><li>一部をにじませる</li><li>ライトでこの層を固定</li><li>透ける色を重ねる</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　濃い芯と透明なすき間を両方残す。</p></details><details><summary>23　大理石</summary><p>石を横切る筋と霧状の色</p><p>見本の検査では7操作で完成し、不正な入力や工程を33件拒否しました。</p><ol><li>石の筋を引く</li><li>筋をぼかす</li><li>枝線を足す</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　太さと分岐が均一になっていないか。</p></details><details><summary>24　マーブル</summary><p>流れのある混色</p><p>見本の検査では11操作で完成し、不正な入力や工程を53件拒否しました。</p><ol><li>動く色を置く</li><li>別色を落とす</li><li>固める前に引き混ぜる</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　単色に混ざり切る前に止める。</p></details><details><summary>25　レオパード</summary><p>不完全な輪を持つ斑点</p><p>見本の検査では13操作で完成し、不正な入力や工程を63件拒否しました。</p><ol><li>斑を置く</li><li>途切れた縁を描く</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　全周を閉じて水玉に見えないか。</p></details><details><summary>26　カウ柄</summary><p>大きな不定形の斑</p><p>見本の検査では7操作で完成し、不正な入力や工程を33件拒否しました。</p><ol><li>丸い斑を描く</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　斑の向きと余白を見比べる。</p></details><details><summary>27　キャッツアイ</summary><p>傾けると動いて見える光の帯</p><p>見本の検査では4操作で完成し、不正な入力や工程を15件拒否しました。</p><ol><li>磁性ジェルを全面に塗る</li><li>磁石で光を集める</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　光源を動かしたとき帯がどう見えるか。</p></details><details><summary>28　マグネットフレンチ</summary><p>爪先に光を寄せた弧</p><p>見本の検査では9操作で完成し、不正な入力や工程を38件拒否しました。</p><ol><li>磁性ジェルを全面に塗る</li><li>磁石で光を集める</li><li>ライトでこの層を固定</li><li>先端に別色を塗る</li><li>先端の光だけを整える</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　先端色を描いた線との違いは傾けて確認。</p></details><details><summary>29　フラッシュ</summary><p>強い直射光で粒が明るく写る</p><p>見本の検査では6操作で完成し、不正な入力や工程を25件拒否しました。</p><ol><li>反射粒子を塗り広げる</li><li>撮影光で比べる</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　磁石で動く機能の有無は別に確認。</p></details><details><summary>30　ミラー／クロム</summary><p>金属面のような反射</p><p>見本の検査では5操作で完成し、不正な入力や工程を17件拒否しました。</p><ol><li>専用の下地を塗る</li><li>粉を往復させて磨く</li><li>余分な粉を払う</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　表面の筋、粉の欠け、先端の被覆を見る。</p></details><details><summary>31　オーロラパウダー</summary><p>角度で反射色が変わる薄い膜</p><p>見本の検査では5操作で完成し、不正な入力や工程を17件拒否しました。</p><ol><li>専用の下地を塗る</li><li>オーロラ粉を磨く</li><li>余分な粉を払う</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　白地と暗色地で同じ粉を比較。</p></details><details><summary>32　ホイル転写</summary><p>金属箔や柄の薄い転写面</p><p>見本の検査では5操作で完成し、不正な入力や工程を17件拒否しました。</p><ol><li>専用の下地を塗る</li><li>ホイルを押し当てる</li><li>フィルムをはがす</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　狙ったかすれと転写不足を区別。</p></details><details><summary>33　スタンピング</summary><p>版の細線を一度に写す</p><p>見本の検査では6操作で完成し、不正な入力や工程を19件拒否しました。</p><ol><li>選んだ版に色を流す</li><li>余分な色をかき取る</li><li>柄をスタンパーで拾う</li><li>柄を曲面に写す</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　二重写りや曲面の端の欠けを見る。</p></details><details><summary>34　リバーススタンプ</summary><p>輪郭の内側に色がある転写柄</p><p>見本の検査では7操作で完成し、不正な入力や工程を21件拒否しました。</p><ol><li>選んだ版に色を流す</li><li>余分な色をかき取る</li><li>柄をスタンパーで拾う</li><li>裏面に副色を入れる</li><li>裏彩色した柄を移す</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　文字の向きと輪郭のにじみを見る。</p></details><details><summary>35　エンボス</summary><p>爪の上で直接作る起伏</p><p>見本の検査では7操作で完成し、不正な入力や工程を33件拒否しました。</p><ol><li>小玉を押し広げる</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　横から厚みと付け根の密着を確認。</p></details><details><summary>36　別作りの3Dパーツ</summary><p>別面で作って取り付ける立体物</p><p>見本の検査では5操作で完成し、不正な入力や工程を23件拒否しました。</p><ol><li>固定用ジェルを置く</li><li>固定ジェルの上に飾りを置く</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　この呼び分けは教材例。サロンでは立体全般を3Dとも呼ぶ。</p></details><details><summary>37　キルティング</summary><p>縫い目を残した菱形の膨らみ</p><p>見本の検査では11操作で完成し、不正な入力や工程を51件拒否しました。</p><ol><li>斜め格子を引く</li><li>離れた区画を膨らませる</li><li>ライトでこの層を固定</li><li>隙間を盛る</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　溝が埋まらず菱形が独立しているか。</p></details><details><summary>38　ニット</summary><p>編み目のような細い隆起</p><p>見本の検査では12操作で完成し、不正な入力や工程を58件拒否しました。</p><ol><li>短い斜線を交互に盛る</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　溝と交差が残るか斜めから見る。</p></details><details><summary>39　人魚の鱗／マーメイド</summary><p>貝殻のような放射状の筋</p><p>見本の検査では9操作で完成し、不正な入力や工程を43件拒否しました。</p><ol><li>扇状に厚みを抜く</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　斜光で筋の高さと広がりを見る。</p></details><details><summary>40　水滴</summary><p>透明な丸い盛り上がり</p><p>見本の検査では7操作で完成し、不正な入力や工程を33件拒否しました。</p><ol><li>透明な滴を盛る</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　側面の丸みと隣の滴の分離を見る。</p></details><details><summary>41　押し花</summary><p>透明な層の中に花材が見える</p><p>見本の検査では8操作で完成し、不正な入力や工程を38件拒否しました。</p><ol><li>押し花を置く</li><li>透明ジェルで覆う</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　花材の端の浮きと気泡を横から見る。</p></details><details><summary>42　オーロラフィルム</summary><p>面ごとに反射色が異なる薄片</p><p>見本の検査では11操作で完成し、不正な入力や工程を53件拒否しました。</p><ol><li>フィルム片を置く</li><li>透明ジェルで覆う</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　粉状の光沢と異なり、面の境が見える。</p></details><details><summary>43　ワンホン系</summary><p>透け感や光る装飾を組み合わせる提案例</p><p>見本の検査では7操作で完成し、不正な入力や工程を33件拒否しました。</p><ol><li>オーロラを薄く入れる</li><li>固定用ジェルを置く</li><li>固定ジェルの上に飾りを置く</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　主役のパーツの位置を決め、余白と光の反射を見比べる。</p></details><details><summary>44　天然石風</summary><p>透ける層の中に細かな斑や脈がある</p><p>見本の検査では10操作で完成し、不正な入力や工程を46件拒否しました。</p><ol><li>石の色を置く</li><li>ライトでこの層を固定</li><li>鉱脈を細く描く</li><li>透明ジェルで覆う</li><li>ライトでこの層を固定</li></ol><p><strong>確認点</strong>　横に振って表面反射と内部の模様を見分ける。</p></details></section><div id="research"><section><h1>光と磁石の実装計画・根拠</h1>
+<p>2026年12月26日。対象は爪の上に材料を載せた後の操作と観察。下記はブラウザ上の表現であり、製品の使用条件には使えません。</p>
+<h2>1　調査から決めた操作</h2>
+<table>
+<thead>
+<tr>
+<th>確認した資料</th>
+<th>観察した工程</th>
+<th>実装と試験の方針</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><a href="https://www.opi.com/en-GB/blog/pro-tips/velvet-nails-meet-optical-waves">OPI・Optical Waves</a></td>
+<td>平たい棒を交差する方向に動かす。曲線に沿わせるときは丸い磁石を傾ける。</td>
+<td>棒で向きのある帯を作り、丸型で局所の光を曲げる。軌跡・距離で結果が変化するかを比べる。</td>
+</tr>
+<tr>
+<td><a href="https://www.opi.com/en-GB/nail-art/french-illusion">OPI・French Illusion</a></td>
+<td>全面を整えて固めた後、先端だけに別の模様を作る。</td>
+<td>下地の向きを保存し、先端を加工しても残りの領域が変わらないことを確認する。</td>
+</tr>
+<tr>
+<td><a href="https://www.opi.com/en-GB/nail-art/magnet-ombre-effect">OPI・Magnet Ombre</a></td>
+<td>左右に異なる色を塗り、境目をぼかしてから磁石で光を整える。</td>
+<td>色と反射を別々に記録。磁石が色の境目を書き換えないことを確認する。</td>
+</tr>
+<tr>
+<td><a href="https://www.iro-shop.com/shopdetail/000000005783/">ネイルタウン・フラッシュマグ</a></td>
+<td>磁石は非接触。硬化前に模様を戻せる。</td>
+<td>磁石が近いほど強く、離れると弱くする。未硬化部分だけ均一に戻す。</td>
+</tr>
+<tr>
+<td><a href="https://emena-nail.com/lineup/magnetyflashgel/">emena・マグネティフラッシュ</a>・<a href="https://www.nashlynails.com/blogs/news/flash-reflective-glitter-the-instagram-nail-trend-explained">Nashly・反射の比較</a></td>
+<td>光の筋と強い正面照明で返る輝きが共存する。一般のラメとは向きによる違いがある。</td>
+<td>通常の粒、光の筋、正面光で強く返る粒を別々に計算し比較する。</td>
+</tr>
+<tr>
+<td><a href="https://images.universalcompanies.com/Usage/ChromeStix_StepByStep.pdf">Gelish・Chrome Stix</a>・<a href="https://dailycharme.com/products/unichrome-aurora-unicorn-chrome-powder">Daily Charme・Aurora</a></td>
+<td>対応する下地に薄く粉を擦り付けて仕上げる。</td>
+<td>擦った箇所に金属反射や干渉色を追加。手を傾けて下地との違いを比較する。</td>
+</tr>
+<tr>
+<td><a href="https://dailycharme.com/collections/aurora-nails">Daily Charme・Glass Film</a>・<a href="https://threejs.org/docs/#MeshPhysicalMaterial">Three.js・光学特性</a></td>
+<td>薄膜の色と反射には見る角度や光の方向が関係する。</td>
+<td>粒と薄片は爪の上の同じ点に留め、爪の向きで反射を変える。</td>
+</tr>
+</tbody>
+</table>
+<h2>2　実装順序</h2>
+<ol>
+<li>平筆などの下地を保ったまま、爪の曲面上の位置に、材料の種類、濃さ、磁性粒子の傾きを記録する。</li>
+<li>爪を回転させたときの視線と照明からその場の光を再計算する。曲面と合わせて、帯の移動と粒の強弱を確認する。</li>
+<li>ガラス、ミラー、オーロラ、偏光、ラメ、フラッシュで反射の違いを確認する。操作の取り消し、硬化と塗り直し、表示の再生成も対象とする。</li>
+</ol>
+<p>検証では材料の記録値と画面の変化を分けて観察する。磁場の強度、粒径、膜厚、反射率は製品の実測値が得られていないため、光り方と操作の傾向を模した近似とする。</p>
+<h2>3　実装と数値検証</h2>
+<p><code>src/optics.js</code> は 128×224 の格子に、色・種類・硬化状態と、粒子が向く軸・傾き・影響度を別々に保存する。距離 d（画面で選ぶ mm）の係数を 0.94 ÷ (1 + (d ÷ 4.9)^2.65) とし、横方向の減衰は棒・丸・馬蹄ごとに変える。馬蹄の表現は幅広い光を作るための仮定である。格子内の最上面が反射を担い、同じ位置の下層と多重反射する計算はしない。水滴は爪面上の画像を視角に応じてずらす近似で、周りの指を透かして見る計算は行わない。</p>
+<p><code>tests/optics.mjs</code> を esbuild で Node.js 向けにまとめて実行。未硬化層のリセット、磁石の種類・角度・距離、先端6,272点に限った塗り直し、硬化後の操作拒否、曲面用描画処理へのデータ受け渡し、光源切替、描画資源の解放を確認した。中央を棒で27度に操作したときの影響度の総和は2 mmで3,122,504、15 mmで188,862（単位なし）。Three.js が展開した頂点と画素の処理は Mesa OpenGL ES 3 でコンパイルとリンクに成功。これは iPhone 実機での画質・速度を示す試験ではない。</p>
+<p>簡易表示の追加検査では、固定済みの棒磁石の帯を前後に約24度ずつ傾け、明るい部分の中心を比較した。爪の長さを896画素に展開した中央の測線上で約103画素移動し、傾ける前後で向きを記録した全区画は同一だった。この変化量は模型での一例であり、実物の測定値ではない。</p></section><section><h1>材料と道具の調査・実装計画</h1>
+<p>2026年12月26日。第5版の技法を操作後の差で検査する。模型の厚み・時間・圧力は画面用の近似値で、製品の条件や安全性は判定しない。</p>
+<h2>2　材料</h2>
+<p><a href="https://gelish.com/nail-style-blog/blooming-201">Gelish のにじみ用ジェル</a>は低粘度の下地にのせた色が時間とともに広がる。<a href="https://www.opi.com/en-GB/nail-art/marble-ous">OPI のマーブル</a>は点置きした色を筆で混ぜる。溶剤を使う作例と未硬化のジェルに共通する、色の広がりを再現する。塗った色は固定された下地から分け、筆の先で未硬化の部分だけを後ろから引く。色の拡散は透明度を掛けた色と厚みを隣接する場所に移す。<a href="https://us.naio-nails.com/blogs/not-a-nail-tech/floral-watercolour-nail-set-not-a-nail-tech-ideas-inspiration-naio-nails">水彩の作例</a>も参考に、縁だけ濃い染みを作る。硬化後に動かないことを確かめる。</p>
+<h2>3　筆</h2>
+<p><a href="https://us.naio-nails.com/blogs/nail-art-guides/nude-nails-with-one-stroke-flower-cover-pink-acrylic-tutorial">一筆花</a>、<a href="https://www.opi.com/nail-art/pose-in-pretty">スポンジ</a>、<a href="https://lalona.jp/?pid=186368188">スパイダージェル</a>を参照。筆の両端の色、スポンジの細かな穴、引き伸ばすほど細くなる糸を分けて描く。筆の接触幅と筆圧、速度、角度、移動量で毛の筋と厚みを変え、速い操作や重ね塗りによって塗られる量が変化することを検査する。</p>
+<h2>4　立体</h2>
+<p><a href="https://us.naio-nails.com/blogs/3d-nail-art/3d-acrylic-flower-nails-swatching-5-new-acrylic-powders-nail-art-tutorial-with-kirsty">小玉を押し広げる花弁</a>、<a href="https://naio-nails.co.uk/blogs/seasonal-occasion-nail-art/christmas-jumper-nails-easy-cable-knit-sweater-nail-art-tutorial-with-sarah">編み目</a>、<a href="https://naio-nails.co.uk/blogs/nail-art-guides/quilted-cushion-nails-cushioned-gel-nail-design-tutorial-with-kirsty">菱形を盛るキルト</a>、<a href="https://www.nailjoshi.com/36309/">人魚の鱗</a>、<a href="https://www.opi.com/nail-art/poptical-illusion">水滴と立体花</a>、<a href="https://naio-nails.com/blogs/acrylic-builder-techniques/encapsulated-spring-flower-nails-easy-milk-bath-acrylic-tutorial-with-sarah">押し花の封入</a>を参照。花弁のくぼみ、編み目の筋、菱形の溝、先細り、水滴の丸み、透明層を重ねた時の起伏を厚みの分布で検査する。</p>
+<h2>5　専用器具</h2>
+<p><a href="https://maniology.com/blogs/maniology-blog/let-your-stamping-journey-begin-here">スタンプ</a>と<a href="https://maniology.com/blogs/maniology-blog/reverse-stamping-2-ways-to-create-successful-and-fullproof-nail-designs">裏から塗る手順</a>を比較し、表の線と裏側の色を別にする。<a href="https://kikilondon.co.uk/products/foil-gel">ホイル</a>は押し不足で欠けを生み、<a href="https://www.opi.com/en-GB/blog/inspiration/stay-at-home-tips-nail-art-tricks">テープ</a>を剥がしたら元の下地を残す。<a href="https://www.iwata-airbrush.com/mm5/graphics/00000001/ECL101-IM-SBS.pdf#page=7">岩田のエアブラシ</a>を参考に、吹く距離と塗布範囲・濃さの関係を検査する。</p>
+<h2>作成後の検査</h2>
+<p><code>node tests/media.mjs</code> を実行。27の描画方法を対象に、同じ入力での再現、範囲外の操作、空入力、固定した部分の保護、筆圧、速度、二色の向き、距離による噴霧範囲の差、点置きと引き混ぜ、転写、立体の厚みを確認した。44種類のうち、このファイルで直接処理する道具を使う35種類の見本から169筆を検査した。光学材料など、別の処理を経由する道具を含めた全体の確認は別途行う。</p>
+<p>今回の検査では Node.js 用の描画ライブラリ <code>@napi-rs/canvas</code> を使い、テープを剥がした中央と両脇の色差、固定後の色、二色筆の左右、水滴越しの下地も画素から確認した。ライブラリのない環境で再実行すると数値検査だけになる。</p>
+<p>爪の曲面に沿う256×448の格子上で厚みと未硬化の色を計算する。格子より細かい毛の動きや、硬化の化学反応、流体の厳密な体積保存は扱っていない。水滴や立体造形は高さを算出し、見え方は表示側の光学処理と形状の細かさにも依存する。スタンプの版は花・蝶・結晶の3種類とし、圧着不足やシールのしわ、気泡は見た目の近似とした。</p></section><section><h1>第6版の改修計画　模型のケアから除去まで</h1>
+<p>調査日 2026年12月26日。対象は手の練習用模型。作業範囲、変形、操作の順番を評価する。製品ごとの照射時間、強度、薬剤の効き方や生きた皮膚の安全性は判定しない。</p>
+<table>
+<thead>
+<tr>
+<th>作業</th>
+<th>資料から読み取った相違点</th>
+<th>操作と合格条件</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>模擬甘皮</td>
+<td>根元に向けて押す工程と表面の清拭は別。模型では薄い帯だけを変える。<a href="https://www.nail.or.jp/media/pdf/publish/nintei_modelhand_5.pdf">JNA 模型実技</a>、<a href="https://cdn.shopify.com/s/files/1/0794/0010/8323/files/CND-22-0340_CND_P.R.E.P_F.pdf?v=1709839612">CND 前処理</a></td>
+<td>押した区間の帯が縮み、根元側が盛り上がる。端まで届いたかを表示する。</td>
+</tr>
+<tr>
+<td>研磨</td>
+<td>ツヤを落とす工程は材料別。上記CNDでの240グリットはその製品の例。</td>
+<td>人工材料用の一部コースで光沢除去を追加。往復で細かな傷、粉、表面や側部の形状変化を区別し、模型の下限を超えない。</td>
+</tr>
+<tr>
+<td>造形</td>
+<td><a href="https://www.cnd.com/products/cnd-plexigel-builder">CND Builder</a>の盛り上がりと、<a href="https://onglesdor.com/en/amfile/file/download/file/44/product/6004/">CND PERFECT COLOR 資料の写し</a>の3区画、液1.5対粉1の製品例を参照。</td>
+<td>筆の進行方向へ材料を配る。アクリルでは液の割合と時間で動きやすさが変わり、ジェルでは筆跡をなじませる。実際に筆を動かしてから側面で頂点を調整する。</td>
+</tr>
+<tr>
+<td>型合わせ</td>
+<td><a href="https://www.scratchmagazine.co.uk/feature/how-to-know-where-to-cut-your-nail-forms/">Katie Barnes 解説</a>の切り込みと、<a href="https://www.katiebarnesacademy.com/blogs/nail-structure-application/how-to-fit-nail-forms-to-different-nail-shapes">形別の合わせ方</a>を参照。</td>
+<td>切り込み、巻き込み、幅、傾きの変更で型紙が立体的に変形。型を外した時に爪は残る。</td>
+</tr>
+<tr>
+<td>チップ</td>
+<td><a href="https://apresnail.com/blog/gel-x-durability-separating-fact-from-fiction">Aprés</a>の製品例では根元から45度で下ろす。</td>
+<td>下ろすにつれて接着面が広がる。不足や過剰、気泡を見分け、ずれや隙間のあるまま進めない。</td>
+</tr>
+<tr>
+<td>補修</td>
+<td><a href="https://www.orly.jp/product/137/">ORLY</a>の粉を接着剤に付ける手順、JNA模型の補強布を区別。</td>
+<td>亀裂周囲のみに布か粉をのせ、固定する。</td>
+</tr>
+<tr>
+<td>ディップ</td>
+<td><a href="https://www.opi.com/professionals/how-to-apply-dipping-powder">OPI単色</a>、<a href="https://www.opi.com/professionals/dipping-powder-french-manicure-tutorial">フレンチ</a>、<a href="https://www.aad.org/public/everyday-care/nail-care-secrets/basics/pedicures/dip-powder-manicure">米国皮膚科学会</a>。専用に取り分けた粉と、余りを払う作業を区別。</td>
+<td>沈める深さと角度で付着範囲を操作。先端と全体の層、除粉、固定を分ける。</td>
+</tr>
+<tr>
+<td>フィルイン</td>
+<td><a href="https://cdn.shopify.com/s/files/1/0794/0010/8323/files/CND-20-0117_CND_PLEXIGEL_Rebalance_F.pdf?v=1709834494">CND PLEXIGEL</a>は密着した土台を残し形を戻す。</td>
+<td>材料の厚みを作業量に合わせて局所的に減らし、ゼロまで削らず残す。</td>
+</tr>
+<tr>
+<td>除去</td>
+<td><a href="https://thegelbottle.com/blog/gel-polish-removal-for-nail-techs-10step-guide/">The GelBottle</a>、<a href="https://www.opi.com/professionals/how-to-remove-dipping-powder-by-hand">OPI</a>、<a href="https://www.impressbeauty.com/pages/how-to-apply">imPRESS</a>、<a href="https://shop-cosmedebeaute.com/pages/howto_gm1">Gel Me1</a>。拭くタイプ、削るタイプ、包んで待つタイプ、端を浮かせるタイプがある。</td>
+<td>8コースを分岐。軟化待ちを飛ばさない。剥離は端からつなげ、中央のタップだけでは取れない。</td>
+</tr>
+</tbody>
+</table>
+<h2>計算と検証</h2>
+<p>爪の表面を128×224区画に分ける。筆の接触域と重ねた回数から、色の被覆・材料の残り・高さを別に扱う。削りやすさ、液比から動きへの換算、気泡、硬化速度はゲームの仮定。濃度、温度、圧力などの実測値は使っていない。実物の施術条件には転用できない。</p>
+<p>検査では、未操作の状態、極端なスライダー、領域外、反復、キャンセルとやり直し、裏面の保護を調べる。旧コースの順序・参照検査も再実行する。</p></section></div><a href="./">施術画面に戻る</a></html>

@@ -1,0 +1,100 @@
+// This entry is appended to start.js only in the local preview build.
+import {recipe as stages} from './recipes.mjs'
+import {triangleAt as onFace} from './contact.mjs'
+const qa=document.createElement('button')
+qa.textContent='44種を試験'
+qa.style='position:fixed;bottom:1px;left:4px;z-index:1000;background:white'
+document.body.append(qa)
+qa.onclick=async()=>{
+ qa.hidden=true;document.querySelectorAll('body>button').forEach(b=>{if(b.textContent==='幅を検査')b.hidden=true})
+ const board=document.createElement('div')
+ board.style='position:fixed;inset:0;z-index:999;background:white;overflow:auto;padding:8px'
+ const report=document.createElement('pre');board.append(report)
+ const wall=document.createElement('div');wall.style='display:grid;grid-template-columns:repeat(11,1fr);gap:2px';board.append(wall)
+ const errors=[]
+ window.addEventListener('error',e=>errors.push(e.message))
+ const prior=console.error;console.error=(...v)=>{errors.push(v.join(' ').slice(0,200));prior(...v)}
+ document.body.append(board)
+ const tick=()=>new Promise(r=>requestAnimationFrame(r))
+ $('quickArt').click()
+ const rect=stage.getBoundingClientRect()
+ function point(x,y){
+  scene.updateMatrixWorld(true);camera.updateMatrixWorld()
+  const g=solo.geometry,h=onFace(g.attributes.position.array,g.attributes.uv.array,g.index.array,x,y)
+  if(!h)throw Error('UV '+x+' '+y)
+  const o=V(...h.point).applyMatrix4(solo.matrixWorld).project(camera)
+  return [rect.left+(1+o.x)*rect.width/2,rect.top+(1-o.y)*rect.height/2]
+ }
+ function fire(type,x,y){
+  const [clientX,clientY]=point(x,y)
+  stage.dispatchEvent(new PointerEvent(type,{clientX,clientY,pointerId:913,buttons:type==='pointerup'?0:1,pointerType:'touch',bubbles:true}))
+ }
+ let passed=0,bad=0
+ for(let i=1;i<=44;i++){
+  try{
+   $('recipe').value=i;$('recipe').onchange()
+   work().parts=[];commitLayer(null);history=[];future=[]
+   scene.updateMatrixWorld(true);camera.updateMatrixWorld()
+   for(const s of stages(i)){
+    if(s.lines){
+     if(!$('aStep').disabled)throw Error('no input advanced')
+     const old=work().layer
+     fire('pointerdown',.45,.48);fire('pointercancel',.45,.48)
+     if(old!==work().layer)throw Error('cancel')
+     bad++
+     for(const l of s.lines){
+      fire('pointerdown',...l[0])
+      for(const q of l.slice(1))fire('pointermove',...q)
+      fire('pointerup',...l.at(-1))
+      scene.updateMatrixWorld(true)
+     }
+     if($('aStep').disabled)throw Error(s.tool+' '+$('aStatus').textContent)
+    }
+    $('aStep').click();scene.updateMatrixWorld(true)
+   }
+   if(!work().layer?.progress?.done)throw Error('unfinished')
+   const original=work().layer
+   $('undo').click()
+   if(work().layer===original)throw Error('undo')
+   $('redo').click()
+   if(work().layer!==original)throw Error('redo')
+   render=true;await tick()
+   const src=renderer.domElement,out=document.createElement('canvas')
+   out.width=128;out.height=196;out.style='width:100%;max-height:20vh;object-fit:contain;background:#f3e3dc'
+   const hh=src.height*.73,ww=hh*128/196
+   out.getContext('2d').drawImage(src,(src.width-ww)/2,(src.height-hh)/2,ww,hh,0,0,128,196)
+   const card=document.createElement('div');card.style='text-align:center;font-size:12px';card.append(out,''+i);wall.append(card)
+   if(!out.getContext('2d').getImageData(0,0,128,196).data.some(Boolean))throw Error('blank')
+   passed++
+  }catch(e){errors.push(i+' '+e.message);stroke=null}
+  report.textContent='実操作経路 '+i+' / 44 ・ 完了 '+passed+' ・ 中断 '+bad+' ・ '+(renderer.isWebGLRenderer?'WebGL':'CPU')+'\n'+errors.slice(0,6).join('\n')
+  await tick()
+ }
+ qa.hidden=false;qa.textContent='閉じる';qa.onclick=()=>location.reload()
+}
+if(window===window.top){
+ const frame=document.createElement('iframe')
+ frame.style='position:fixed;z-index:3000;left:0;top:0;background:white;border:0;width:402px;height:874px'
+ const launcher=document.createElement('button')
+ launcher.style='position:fixed;z-index:2000;left:8px;top:78px;background:white'
+ launcher.textContent='幅を検査'
+ launcher.onclick=()=>{
+  document.body.append(frame);frame.src='./index.html'
+  const report=document.createElement('pre')
+  report.style='position:fixed;z-index:4000;left:450px;top:0;background:white;color:black'
+  document.body.append(report)
+  frame.onload=async()=>{
+   const doc=frame.contentDocument
+   while(!doc.getElementById('load').hidden)await new Promise(r=>setTimeout(r,90))
+   doc.getElementById('quickArt').click()
+   doc.getElementById('aStep').click()
+   for(let [width,height] of [[320,568],[390,844],[430,932],[402,874]]){
+    frame.style.width=width+'px';frame.style.height=height+'px'
+    await new Promise(r=>setTimeout(r,300))
+    const over=[...doc.querySelectorAll('header,aside,#artPanel,#artGuide,#studioMode,main')].filter(el=>el.scrollWidth>el.clientWidth+1)
+    report.textContent+=width+'x'+height+' 横幅超過 '+over.map(n=>n.id||n.tagName).join(',')+' '+over.length+'件\n'
+   }
+  }
+ }
+ document.body.append(launcher)
+}

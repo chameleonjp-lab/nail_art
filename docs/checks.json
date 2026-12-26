@@ -1,0 +1,398 @@
+[
+  {
+    "id": 1,
+    "actions": 4,
+    "negative": 18,
+    "pixels": 76619,
+    "maxHeight": 149,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 2,
+    "actions": 3,
+    "negative": 13,
+    "pixels": 8998,
+    "maxHeight": 75,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 3,
+    "actions": 5,
+    "negative": 23,
+    "pixels": 77513,
+    "maxHeight": 139,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 4,
+    "actions": 6,
+    "negative": 26,
+    "pixels": 30302,
+    "maxHeight": 75,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 5,
+    "actions": 6,
+    "negative": 25,
+    "pixels": 67298,
+    "maxHeight": 75,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 6,
+    "actions": 6,
+    "negative": 25,
+    "pixels": 230688,
+    "maxHeight": 20,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 7,
+    "actions": 12,
+    "negative": 58,
+    "pixels": 386690,
+    "maxHeight": 438,
+    "reflective": true,
+    "parts": 0
+  },
+  {
+    "id": 8,
+    "actions": 7,
+    "negative": 33,
+    "pixels": 399941,
+    "maxHeight": 156,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 9,
+    "actions": 7,
+    "negative": 33,
+    "pixels": 457387,
+    "maxHeight": 99,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 10,
+    "actions": 5,
+    "negative": 23,
+    "pixels": 73664,
+    "maxHeight": 64,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 11,
+    "actions": 11,
+    "negative": 53,
+    "pixels": 380062,
+    "maxHeight": 347,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 12,
+    "actions": 7,
+    "negative": 33,
+    "pixels": 122129,
+    "maxHeight": 78,
+    "reflective": true,
+    "parts": 0
+  },
+  {
+    "id": 13,
+    "actions": 7,
+    "negative": 33,
+    "pixels": 12164,
+    "maxHeight": 47,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 14,
+    "actions": 4,
+    "negative": 18,
+    "pixels": 49511,
+    "maxHeight": 75,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 15,
+    "actions": 10,
+    "negative": 48,
+    "pixels": 216196,
+    "maxHeight": 143,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 16,
+    "actions": 16,
+    "negative": 78,
+    "pixels": 183324,
+    "maxHeight": 60,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 17,
+    "actions": 12,
+    "negative": 58,
+    "pixels": 145732,
+    "maxHeight": 75,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 18,
+    "actions": 5,
+    "negative": 23,
+    "pixels": 20485,
+    "maxHeight": 49,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 19,
+    "actions": 7,
+    "negative": 33,
+    "pixels": 118073,
+    "maxHeight": 353,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 20,
+    "actions": 8,
+    "negative": 35,
+    "pixels": 458752,
+    "maxHeight": 94,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 21,
+    "actions": 16,
+    "negative": 76,
+    "pixels": 99538,
+    "maxHeight": 351,
+    "reflective": true,
+    "parts": 0
+  },
+  {
+    "id": 22,
+    "actions": 18,
+    "negative": 86,
+    "pixels": 381214,
+    "maxHeight": 408,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 23,
+    "actions": 7,
+    "negative": 33,
+    "pixels": 101727,
+    "maxHeight": 84,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 24,
+    "actions": 11,
+    "negative": 53,
+    "pixels": 271189,
+    "maxHeight": 113,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 25,
+    "actions": 13,
+    "negative": 63,
+    "pixels": 73097,
+    "maxHeight": 102,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 26,
+    "actions": 7,
+    "negative": 33,
+    "pixels": 245088,
+    "maxHeight": 136,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 27,
+    "actions": 4,
+    "negative": 15,
+    "pixels": 458752,
+    "maxHeight": 55,
+    "reflective": true,
+    "parts": 0
+  },
+  {
+    "id": 28,
+    "actions": 9,
+    "negative": 38,
+    "pixels": 458752,
+    "maxHeight": 130,
+    "reflective": true,
+    "parts": 0
+  },
+  {
+    "id": 29,
+    "actions": 6,
+    "negative": 25,
+    "pixels": 368272,
+    "maxHeight": 77,
+    "reflective": true,
+    "parts": 0
+  },
+  {
+    "id": 30,
+    "actions": 5,
+    "negative": 17,
+    "pixels": 458752,
+    "maxHeight": 50,
+    "reflective": true,
+    "parts": 0
+  },
+  {
+    "id": 31,
+    "actions": 5,
+    "negative": 17,
+    "pixels": 458752,
+    "maxHeight": 50,
+    "reflective": true,
+    "parts": 0
+  },
+  {
+    "id": 32,
+    "actions": 5,
+    "negative": 17,
+    "pixels": 458752,
+    "maxHeight": 36,
+    "reflective": true,
+    "parts": 0
+  },
+  {
+    "id": 33,
+    "actions": 6,
+    "negative": 19,
+    "pixels": 13616,
+    "maxHeight": 15,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 34,
+    "actions": 7,
+    "negative": 21,
+    "pixels": 28348,
+    "maxHeight": 14,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 35,
+    "actions": 7,
+    "negative": 33,
+    "pixels": 88083,
+    "maxHeight": 1168,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 36,
+    "actions": 5,
+    "negative": 23,
+    "pixels": 12174,
+    "maxHeight": 116,
+    "reflective": false,
+    "parts": 1
+  },
+  {
+    "id": 37,
+    "actions": 11,
+    "negative": 51,
+    "pixels": 61430,
+    "maxHeight": 651,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 38,
+    "actions": 12,
+    "negative": 58,
+    "pixels": 90042,
+    "maxHeight": 571,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 39,
+    "actions": 9,
+    "negative": 43,
+    "pixels": 181970,
+    "maxHeight": 789,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 40,
+    "actions": 7,
+    "negative": 33,
+    "pixels": 33218,
+    "maxHeight": 772,
+    "reflective": true,
+    "parts": 0
+  },
+  {
+    "id": 41,
+    "actions": 8,
+    "negative": 38,
+    "pixels": 367982,
+    "maxHeight": 405,
+    "reflective": false,
+    "parts": 0
+  },
+  {
+    "id": 42,
+    "actions": 11,
+    "negative": 53,
+    "pixels": 367982,
+    "maxHeight": 390,
+    "reflective": true,
+    "parts": 0
+  },
+  {
+    "id": 43,
+    "actions": 7,
+    "negative": 33,
+    "pixels": 163170,
+    "maxHeight": 140,
+    "reflective": true,
+    "parts": 1
+  },
+  {
+    "id": 44,
+    "actions": 10,
+    "negative": 46,
+    "pixels": 389358,
+    "maxHeight": 420,
+    "reflective": false,
+    "parts": 0
+  }
+]

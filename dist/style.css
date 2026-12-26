@@ -190,3 +190,31 @@ h1{font-size:1.1rem}#fingers{margin:6px 0 10px}section,#lesson{margin-top:13px;p
 #jTypes button span{font-size:clamp(10px,2.7vw,12px)}
 #footprint.file{border-radius:50%}
 #float,#viewbar,#zoom{z-index:3}
+#quickArt{width:100%;min-height:44px;margin:0 0 12px;color:white;font-weight:650;background:linear-gradient(118deg,#522238,#983f69 49%,#a95378 60%,#722845 83%)}
+#artPanel{margin:10px 0 5px;background:#fff9f6;border:1px solid #e9d7d6;padding:10px;border-radius:16px}
+#artPanel select{color:#61223c;min-width:0;max-width:100%;flex:1;font-size:16px;border:1px solid #e5cacf;background:#fff;height:41px;padding:5px;border-radius:9px}
+#artPanel button{border:1px solid #e6ccd4;border-radius:10px;min-height:40px;padding:5px 9px}
+#artPanel .on,#artPanel .primary{background:#812b50;color:white}
+.artTop,#artGuide{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.artTop label{display:flex;gap:3px;align-items:center;font-size:.82rem}
+#artPanel input[type=color]{width:31px;height:36px;border:0;background:none;padding:0}
+#artGuide{padding:9px 0;border-block:1px solid #ead8d8;display:grid;grid-template-columns:40px 1fr auto;min-height:84px}
+#artTrace{width:40px;height:70px;background:#f4e6e9;border-radius:45% 45% 38% 38%}
+#artGuide b,#artGuide span{display:block}#artGuide b{font-size:.95rem}
+#aCount,#directions,#aStatus{font-size:.79rem;color:#80475c;line-height:1.55}
+#aStatus{display:block;overflow-wrap:anywhere}
+#artPanel output{min-width:59px;width:auto}
+#artPanel #freeActions button{flex:1}
+#studio.art #paintKit>:is(#tools,.line:has(#file),.line:has(#coat),.small),#studio.art #ink{display:none!important}
+#studio.art #editRow button{flex:1;border:1px solid #e6ccd4;min-height:40px}
+#studio.art #editRow .on{color:white;background:#812b50}
+.planLink{display:block;color:#805062;margin:25px auto;text-align:center;font-size:.84rem}
+@media(max-width:380px){#artPanel{padding:7px}#artPanel button{font-size:.8rem}#studioMode button{font-size:.8rem}#artPanel select{font-size:.91rem}.artTop{gap:4px}}
+#dualRow{font-size:.88rem;display:flex;align-items:center;padding:4px;gap:6px;margin-bottom:6px}
+#studio #dualMag{flex:0 0 auto;width:19px;height:19px}
+#studio #recipe,#studio #mat{opacity:1;color:#632338;-webkit-text-fill-color:#632338}
+#studio .artTop input[type=color]{flex:none}
+#artPanel button{white-space:nowrap}
+#artPanel input[type=range]{flex:1}
+#studio.art #editRow{margin:7px 0}
+#studio.art #freeActions button{white-space:normal}

@@ -1,6 +1,8 @@
+import {careControls,careHint,formBoard,surfacePreview,seatPreview} from './care3d.mjs'
+import {dip} from './care.mjs'
 import * as T from 'three'
 import {courses,arts,issues,digitName,options,begin,initStep,advance,back,clone,ready,surfaceState} from './service.mjs'
-import {makePass,panel,accent} from './treatment.mjs'
+import {makePass,panel} from './treatment.mjs'
 import {pick,info,problems,confirmAbort,record,button,tag,select} from './service-ui.js'
 import {forms,bow,MAX_LENGTH} from './forms.mjs'
 const $=id=>document.getElementById(id)
@@ -100,6 +102,9 @@ export function controller(api){
    if(st.effect==='matte')a.finish=1
    if(st.effect==='fill'){a.finish=0;a.art=0;a.rise=10;a.peak=65}
    if(st.effect==='thin')a.rise=(a.rise||0)*.5
+   if(st.effect==='refine'){a.polishWear=pass.field.amount.slice();a.finish=1}
+   if(st.effect==='sand')a.finish=1
+   if(st.effect==='base')a.finish=0
   }
 
   let status=advance(s)
@@ -131,7 +136,9 @@ export function controller(api){
   if(st.type==='inspect')hint.textContent=st.v.map(v=>['正面','側面','先端','裏側'][v]+(u.seen.includes(v)?' ✓':' 未確認')).join('　')
   if(st.type==='rub'){$('completePass').disabled=u.cover<55||u.cover>=100;$('completePass').textContent=u.cover<55?'55%から残りを仕上げられます':u.cover>=100?'全面を仕上げました':'残りを仕上げる'}
   if(st.type==='rub')hint.textContent='作業範囲 '+u.cover+'%　目標 '+st.minimum+'%'+(u.cover>=st.minimum&&u.cover<100?'　残りは次の工程で仕上げます。':'')
+  careHint(st,s,pass,hint,$('completePass'))
   if(st.type==='paint'){hint.textContent='塗った範囲 '+(u.painted||0)+'%　目標 70%（全面塗りも可）';return}
+  if(st.type==='art'){hint.textContent=u.changed?'アートを固定しました。':'下のアート欄で最後の硬化まで進めます。';return}
   if(drawing(st))hint.textContent=u.changed?'操作を反映しました。確認して進めます。':st.type==='file'?'先端を横になぞって削ります。':'模型の表面に描くと次へ進めます。'
  }
  function drawControls(){
@@ -207,12 +214,9 @@ export function controller(api){
    }
    case 'art':
     tag('small',arts[st.art][4],box)
-    if([27,28,30,31].includes(st.art)){
-     let l=tag('label','',box),b=tag('input','',l);b.type='checkbox';b.checked=u.special!==false;l.append(st.art<30?'指で光の帯を動かす':'指で反射の位置を調整')
-     b.onchange=()=>{u.special=b.checked;api.render()}
-    }
     break
   }
+  careControls(st,s,slider,box,repaint,flush,()=>pass)
   if(st.type==='rub')button('残りを仕上げる',()=>{
    if(u.cover<55)return
    pass.full();paintPass();u.cover=100;u.mask=pass.save();statusUpdate()
@@ -229,19 +233,18 @@ export function controller(api){
    c.fillStyle='#edccc1';c.fillRect(0,0,512,y);c.fillStyle='#955f6699';c.fillRect(0,y-6,512,7);tx.needsUpdate=true
   }
   if(form==='form'||form==='upper'){
-   const model=formObject(p,a,form==='upper');n.add(model)
-   if(st.type==='fit'&&form==='form'){
-    model.rotation.x+=u.tilt*Math.PI/180;model.scale.x*=u.width/100
-   }
+   const model=form==='form'?formBoard(p,a,st.type==='fit'?u:a.board||u):formObject(p,a,true)
+   n.add(model)
   }
   if(st.type==='fit'&&form!=='form'){n.scale.x=u.width/100;n.rotation.x=u.tilt*Math.PI/180;n.position.z=.0012}
-  if(st.type==='seat'){n.rotation.x=.32*(1-u.seat/100);n.position.z=.0008*(1-u.seat/100)}
+  if(st.type==='seat')seatPreview(n,p,s)
   if(st.type==='rub'){
-   pass=makePass(st.effect,n.material.map.image,a,p,api.ink())
+   pass=makePass(st.effect,n.material.map.image,a,p,api.ink(),s)
    if(u.mask)pass.undo(u.mask);paintPass()
   }
  }
  function paintPass(){
+   surfacePreview(api.solo(),pass,job(),session())
    let tx=api.solo().material.map
    tx.image.getContext('2d').drawImage(pass.paint(),0,0);tx.needsUpdate=true;api.render()
  }
@@ -271,15 +274,16 @@ export function controller(api){
   const s=session(),st=job()
   if(!s)return 'draw'
   if(s.u.blocked)return 'camera'
-  if(st.type==='rub')return 'rub'
+  if(st.type==='rub')return dip(st.effect)?'camera':'rub'
   if(st.type==='art'&&api.inParts())return 'draw'
-  if(st.type==='art'&&s.u.special!==false&&[27,28,30,31].includes(st.art))return 'light'
+
   return drawing(st)?'draw':'camera'
  }
  function mark(){
   const s=session(),st=job();if(!s||!drawing(st))return
   const a=surfaceState(s.draft),b=surfaceState(s.start)
   s.u.changed=a.file!==b.file||a.layer!==b.layer||(a.parts!==b.parts&&!!(a.parts?.length||b.parts?.length))
+  if(st.type==='art')s.u.changed=s.u.completedArt=!!(a.layer?.progress?.done&&a.layer.progress.id===st.art&&a.layer.progress.run==='course')
   if(st.type==='paint'&&s.u.changed){
    // Compare visible coverage and thickness with the start of this layer.
    const mini=panel(24,42),g=mini.getContext('2d',{willReadFrequently:true})
@@ -304,16 +308,8 @@ export function controller(api){
   const s=session()
   if(str.action==='rub'){
    if(!str.backup)str.backup=s.u.mask||pass.save()
-   pass.coverTexels(str.targets)
+   if(pass.coverTexels(str.targets,x,y,str.last)===false){str.last=[x,y,false];return}
    if(!pending)pending=requestAnimationFrame(flush)
-  }else{
-   let c=str.layer.getContext('2d')
-   c.clearRect(0,0,512,896)
-   const old=surfaceState(s.draft).layer
-   if(old){c.drawImage(old,0,0);str.layer.heightMap=old.heightMap}
-   accent(str.layer,job().art,x,y,api.ink())
-   let tx=api.solo().material.map,cc=tx.image.getContext('2d')
-   cc.drawImage(str.base,0,0);cc.drawImage(str.layer,0,0);tx.needsUpdate=true;api.render()
   }
   str.last=[x,y];str.mark=true
  }

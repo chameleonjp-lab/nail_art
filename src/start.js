@@ -1,6 +1,9 @@
+import {atelier} from './atelier.js'
+import {applyOptics, optical} from './optics.js'
+import {specialTool} from './special.js'
 import {contact,stamp as sweep,mapping,isFace,cutFile,COUNT} from './contact.mjs'
 import {instrument,mountTool,release} from './instruments.js'
-import {decorateNail,seat} from './jewels.js'
+import {decorateNail,seat,conflict} from './jewels.js'
 import {rack} from './accessories.js'
 import {controller} from './guided.js'
 import {sculpt,radii,frenchLimit} from './treatment.mjs'
@@ -51,7 +54,7 @@ function addWire(n){
  w.userData.w=true;w.visible=wire;w.renderOrder=3;n.add(w);
 }
 function dispose(obj){
- if(!obj)return;obj.removeFromParent();obj.traverse(n=>{if(n.geometry&&!n.userData.w)n.geometry.dispose();if(n.material){n.material.map?.dispose();n.material.dispose()}})
+ if(!obj)return;obj.removeFromParent();obj.traverse(n=>{if(n.geometry&&!n.userData.w)n.geometry.dispose();if(n.material){const map=n.material.map;map?.dispose();if(map?.userData.lacquer)map.image.width=0;n.material.dispose()}})
 }
 function drawFlower(c,x,y,r,color,count=6,center=true){
  c.fillStyle=color;
@@ -72,7 +75,7 @@ function polish(s,an=false){
  if(s.finish===3){let seed=231;const rnd=()=>((seed=seed*16807%2147483647)/2147483647)
  for(let k=0;k<3800;k++){c.fillStyle=['#fff2c394','#fffcfdbb','#41053047','#ffaff569'][k%4];c.beginPath();c.arc(rnd()*512,rnd()*896,rnd()**3*2.5+.45,0,7);c.fill()}}
  }
- const tx=new T.CanvasTexture(a);tx.colorSpace=T.SRGBColorSpace;tx.flipY=false;
+ const tx=new T.CanvasTexture(a);tx.colorSpace=T.SRGBColorSpace;tx.flipY=false;tx.userData.lacquer=true;
  if(an){canvas=a;ctx=c;texture=tx;tx.generateMipmaps=false;tx.minFilter=T.LinearFilter}
  return tx
 }
@@ -117,6 +120,7 @@ function cap(p,s,an=false,material=null){
   }
   g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setAttribute('normal',new T.Float32BufferAttribute(normals,3));g.setAttribute('uv',new T.Float32BufferAttribute(coords,2))
  }
+ if(!material&&s.cap)applyOptics(mat,s.layer?.optics)
  const n=new T.Mesh(g,mat);addWire(n);if(!an&&!material&&s.parts?.length)decorateNail(n,s.parts);return n;
 }
 function updateCap(h,i){
@@ -193,15 +197,18 @@ function sync(){
 function cleanDemo(){
  playing=false;dispose(working);working=null;dispose(brush);brush=null;dispose(pen);pen=null;texture=null
 }
+// The hidden copy on the hand only needs rebuilding when leaving this view.
+let editedCap
 function show(reset=true){
+ if(editedCap){updateCap(...editedCap);editedCap=null}
  let h=getHand();if(!h)return;
- $('film').textContent='';stroke=null;history=[];future=[];release(handle);handle=null;turn=false;align=anchor=false;cursor={u:grip>0?.76:.24,v:.45};alignPlaced=false;partsMode=false;rackUI.reset();cleanDemo();dispose(solo);solo=null;
+ $('film').textContent='';stroke=null;history=[];future=[];release(handle);handle=null;turn=false;align=anchor=false;cursor={u:grip>0?.76:.24,v:.45};alignPlaced=false;artMode=false;partsMode=false;rackUI.reset();cleanDemo();dispose(solo);solo=null;
  Object.values(hands).forEach(a=>{a.root.visible=(a===h&&(mode!==1));a.caps.forEach(n=>{if(n)n.visible=true})});
  if(mode!==0){bend=want=0;h.mixer.setTime(0);all=false}
  if((mode===1||mode===3)){mountSolo()}
  if(mode===3){if(tool===6&&!current().cap)tool=0;makeTool();view=0;zoom=1;pivot.position.set(0,0,0)}if(mode===2)startLesson();
  if(reset)view=0;sync();aim(view,reset);guideUI.enter()
- if(guideUI.job()?.type==='art'&&[36,43].includes(guideUI.job().art))partsMode=true
+ if(guideUI.job()?.type==='art')artMode=true
  syncWorkbench()
  if(mode===2&&reset){pivot.rotation.set(.14,demo===0?-.62:-.28,.06);if(flipped)facePivot()}
 }
@@ -318,9 +325,10 @@ const mixNow=mixer(()=>[mode===3?ink:colors[current().col],getHand().spec[id],wo
 })
 $('ink').onclick=$('mixBase').onclick=mixNow
 click('surface',finish=>update({finish}))
-let partsMode=false,grip=1,flipped=false,align=false,anchor=false
+let artMode=false,desk,partsMode=false,grip=1,flipped=false,align=false,anchor=false
 let cursor={u:.76,v:.45},alignPlaced=false
 const rackUI=rack({$,list,buttons,on,items:()=>work().parts||[],save:parts=>{
+ if(parts.length>=(work().parts?.length||0)&&conflict(solo.geometry,parts)){note('飾りが重なっています。位置か大きさを調整してください。');decorateNail(solo,work().parts);return}
  saveState();work().parts=parts;commitLayer(work().layer)
 },mesh:()=>solo,redraw:()=>render=true,note})
 function facePivot(){
@@ -328,7 +336,7 @@ function facePivot(){
 }
 $('facing').onclick=()=>{
  flipped=!flipped;facePivot();pivot.position.x*=-1;pivot.position.y*=-1
- refreshFacing();if(mode===2)step();render=true
+ refreshFacing();if(artMode)desk.refresh();if(mode===2)step();render=true
 }
 function refreshFacing(){
  $('facing').classList.toggle('on',flipped)
@@ -342,15 +350,18 @@ function hold(i){
 }
 click('grip',hold);click('demoGrip',hold)
 click('studioMode',i=>{
- partsMode=!!i;turn=false;alignPlaced=align=anchor=false
+ if(desk.lock()&&i!==2)return
+ partsMode=i===1;artMode=i===2;turn=false;alignPlaced=align=anchor=false
  syncWorkbench()
 })
 $('hoverOnly').onclick=()=>{align=!align;alignPlaced=false;anchor=!align;turn=false;syncWorkbench()}
 function syncWorkbench(){
  const st=guideUI.job()
  const canPlace=mode===3&&(!st||st.type==='art')&&!guideUI.session()?.u.blocked
- if(!canPlace)partsMode=false
- $('studioMode').hidden=!canPlace;on('studioMode',+partsMode)
+ if(!canPlace)partsMode=artMode=false
+ $('studio').classList.toggle('art',artMode);$('artPanel').hidden=!artMode
+ if(artMode){if(tool===6)tool=0;desk.refresh()}
+ $('studioMode').hidden=!canPlace||desk.lock();on('studioMode',artMode?2:+partsMode)
  $('workbench').hidden=mode!==3||guideUI.gesture()==='camera'||partsMode
  $('studio').classList.toggle('isParts',partsMode)
  $('paintKit').hidden=partsMode;$('jewels').hidden=!partsMode
@@ -376,9 +387,11 @@ function refreshTools(){
  on('tools',turn?-1:tool);render=true
 }
 function makeTool(){
- const act=guideUI?.gesture(),key=act==='rub'?(tool===3?7:8):act==='light'?2:tool
+ const act=guideUI?.gesture(),t=artMode?desk.tool():''
+ const kind=['magnet','spray','stamp','reverse','stencil','sticker','foil'].includes(t)?t:null
+ const key=act==='rub'?(guideUI.job()?.careTool??(tool===3?7:8)):kind?kind+(t==='magnet'?$('magShape').value:''):artMode?(['dot','drop','bloom','glue','jewel'].includes(t)?2:['sponge','aurora','mirror','polar'].includes(t)?3:1):tool
  if(mode!==3||handle?.userData.key===key)return
- release(handle);handle=instrument(key);handle.userData.key=key;scene.add(handle)
+ release(handle);handle=kind?specialTool(kind,$('magShape').value):instrument(key);handle.userData.key=key;scene.add(handle)
  render=true
 }
 function currentFilm(str,e){
@@ -387,6 +400,11 @@ function currentFilm(str,e){
  return {...brushFilm(force,+$('angle').value,str?.speed??10,+$('eta').value,+$('flow').value/100,str?.distance??0),force}
 }
 function footprint(film=currentFilm()){
+ if(artMode){
+  const t=desk.tool(),brush=['brush','magpaint','duo','sheer','dry'].includes(t)
+  const d=t==='magnet'?3:+$('width').value*(brush?film.width:t==='spray'?.25+.015*+$('sprayGap').value:1)
+  return {rx:d/2,ry:t==='duo'?d*.5*film.aspect:d/2,diameter:d}
+ }
  const pass=guideUI.job()?.effect
  return contact(tool,+$('width').value,film,guideUI.gesture(),(radii[pass]||80)*getHand().spec[id].W/256)
 }
@@ -408,8 +426,9 @@ function positionTool(){
    Object.assign(focus.style,{left:stage.clientWidth/2+point.x*scale+'px',top:stage.clientHeight/2-point.y*scale+'px',width:d+'px',height:d+'px'})
   }
  }
- if(mode!==3||!solo||turn||partsMode||act==='camera'){
+ if(mode!==3||!solo||turn||partsMode||act==='camera'||artMode&&!desk.drawable()){
   ring.hidden=true;if(handle)handle.visible=false
+  if(artMode){$('film').textContent='';$('contactStatus').textContent=$('aTitle').textContent}
   if(turn)$('contactStatus').textContent='回転中です。正面に戻すと施術を続けられます。'
   return
  }
@@ -417,13 +436,15 @@ function positionTool(){
  const ray=pointerRay(),inside=isFace(ray.intersectObject(solo,false)[0])
  const foot=stroke?.foot||footprint(),scale=stage.clientHeight/(camera.top-camera.bottom)/1000
  const angle=tool===6&&act==='draw'?+$('fileAngle').value:+$('angle').value
- mountTool(handle,ray.ray.origin,foot,grip,angle,ink)
+ mountTool(handle,ray.ray.origin,foot,grip,angle,artMode?$('aColor').value:ink)
+ if(handle.userData.align)handle.userData.align(+$('axis').value+(flipped?180:0),+$('gap').value,grip)
+ if(artMode&&desk.tool()==='magnet')$('film').textContent='磁石 '+$('gap').value+' mm'
  ring.hidden=false
  ring.className=[inside?'':'out',align?'aim':'',tool===6&&act==='draw'?'file':''].join(' ')
  Object.assign(ring.style,{left:cursor.u*100+'%',top:cursor.v*100+'%',width:foot.rx*2*scale+'px',height:foot.ry*2*scale+'px'})
  const size=foot.diameter.toFixed(2)+' mm'
  const prefix=align?'位置合わせ中 ・ 塗布なし':anchor?'次のドラッグはこの位置から':inside?'爪の上':'爪の外 ・ 塗布なし'
- const txt=prefix+'　'+(act==='light'?'反射位置':tool===6&&act==='draw'?'削り幅 ': '接触幅 ')+(act==='light'?'':size)
+ const txt=artMode&&desk.tool()==='magnet'?(+$('gap').value?'非接触 ・ ':'接触 ・ 停止中　')+$('axis').value+'°　距離 '+$('gap').value+' mm':prefix+'　'+(act==='light'?'反射位置':tool===6&&act==='draw'?'削り幅 ': '接触幅 ')+(act==='light'?'':size)
  if($('contactStatus').textContent!==txt)$('contactStatus').textContent=txt
 }
 function pointerCursor(e,str){
@@ -448,12 +469,12 @@ document.addEventListener('pointerdown',e=>{
  if(stroke&&!stage.contains(e.target))finishStroke()
 },true)
 function snapshot(){return {file:work().file,layer:work().layer,parts:work().parts}}
-function restore(s){work().file=s.file;work().parts=s.parts;$('film').textContent='';commitLayer(s.layer);if(partsMode)rackUI.refresh()}
+function restore(s){work().file=s.file;work().parts=s.parts;$('film').textContent='';commitLayer(s.layer);if(artMode){turn=desk.completed();if(!turn)aim(0,false);refreshTools()}if(partsMode)rackUI.refresh()}
 function saveState(){
  history.push(snapshot());if(history.length>15)history.shift();future=[];refreshTools()
 }
 function commitLayer(layer){
- work().layer=layer;if(!guideUI.session())updateCap(getHand(),id);dispose(solo);mountSolo();makeTool();refreshTools();guideUI.mark();render=true
+ work().layer=layer;if(!guideUI.session())editedCap=[getHand(),id];dispose(solo);mountSolo();makeTool();refreshTools();guideUI.mark();if(artMode){desk.refresh();refreshTools()}render=true
 }
 $('undo').onclick=()=>{if(history.length){future.push(snapshot());restore(history.pop())}}
 $('redo').onclick=()=>{if(future.length){history.push(snapshot());restore(future.pop())}}
@@ -551,7 +572,14 @@ function trace(e){
  if(str.action==='aim'){alignPlaced=true;return}
  const ray=pointerRay(),hit=active?ray.intersectObject(solo,false)[0]:null
  if(str.action==='parts'){rackUI.trace(str,ray,isFace(hit)?hit:null,e);return}
- if(!isFace(hit)){str.last=null;str.prevXY=null;str.foot=null;return}
+ if(!isFace(hit)&&active&&str.action==='art'&&desk.tool()==='magnet'){
+  const p=getHand().spec[id],l=solo.worldToLocal(ray.ray.origin.clone().setZ(0))
+  const x=512*(.5+l.x*1000/p.W),y=896*(1-l.y*1000/(p.L+work().E))
+  if(x>-150&&x<662&&y>-140&&y<1036)desk.paint(str,{x,y,force:0,speed:0})
+  return
+ }
+ if(!isFace(hit)){if(str.action==='art'&&str.p)str.left=true;str.last=null;str.prevXY=null;str.foot=null;return}
+ if(str.left)return
  const x=hit.uv.x*512,y=hit.uv.y*896
  const mat=solo.matrixWorld.elements,g=solo.geometry
  const xy=[(hit.point.x-mat[12])*1000,(hit.point.y-mat[13])*1000]
@@ -562,7 +590,15 @@ function trace(e){
  if(mm)str.speed+=(Math.min(160,mm*1000/dt)-str.speed)*(1-Math.exp(-dt/32))
  const film=currentFilm(str,e)
  str.foot=footprint(film)
- if(str.action==='light'){guideUI.runStroke(str,x,y);return}
+ if(str.action==='art'){
+   const p=getHand().spec[id],a=work(),f=str.foot
+   const u=2*x/512-1,v=1-y/896
+   const surf=(w,t)=>surface(p,a.naturalBase?2:a.j,a.E,w,t,!a.naturalBase)
+   const width=Math.max(1,surf(1,v)[0]-surf(-1,v)[0]),span=Math.max(1,surf(u,1)[1]-surf(u,0)[1])
+   const factor=desk.tool()==='spray'?.25+.015*+$('sprayGap').value:1
+   desk.paint(str,{x,y,rx:512*f.rx/width/factor,ry:896*f.ry/span/factor,force:film.force,speed:str.speed})
+   return
+ }
  if(str.action==='draw'&&tool===6){fileStroke(hit,xy,prev,mm);return}
  if(str.action==='draw'&&tool===2&&str.mark)return
  str.map??=mapping(g.attributes.position.array,g.attributes.uv.array,g.index.array,mat)
@@ -589,11 +625,11 @@ function trace(e){
 }
 function finishStroke(){
  if(!stroke)return
+ if(stroke.action==='art'){const str=stroke;stroke=null;desk.finish(str);if(str.base)str.base.width=0;render=true;return}
  if(stroke.action==='parts'){rackUI.finish(stroke);stroke=null;render=true;return}
  if(stroke.action==='aim'){stroke=null;render=true;return}
  if(stroke.action!=='draw'){
   if(stroke.action==='rub'&&stroke.mark)guideUI.keepPass()
-  if(stroke.action==='light'&&stroke.mark){saveState();commitLayer(stroke.layer)}
   stroke=null;render=true;return
  }
  if(tool===6){
@@ -625,12 +661,16 @@ function finishStroke(){
     }
    }
   }
+  if(work().layer?.optics){
+   const mask=tool<2?stroke.field.map(v=>v>0?255:0):stroke.pixels?.data.filter((_,i)=>i%4===3)
+   stroke.layer.optics=optical(work().layer.optics,'paint',{kind:tool===4?'glitter':'clear',mask,color:ink})
+  }
   saveState();commitLayer(stroke.layer)
  }
  stroke=null
 }
 stage.addEventListener('pointerdown',e=>{
- if(mode!==3||turn||!solo||guideUI.gesture()==='camera')return
+ if(mode!==3||turn||!solo||guideUI.gesture()==='camera'||artMode&&!desk.drawable())return
  if(stroke){
   // The second contact changes a tentative stroke into a camera gesture.
   pts.set(stroke.id,stroke.pointer)
@@ -640,15 +680,16 @@ stage.addEventListener('pointerdown',e=>{
  if(pts.size)return
  e.stopImmediatePropagation()
  stage.setPointerCapture(e.pointerId)
- const action=partsMode?'parts':align?'aim':guideUI.gesture()
+ const action=partsMode?'parts':align?'aim':artMode?'art':guideUI.gesture()
  stroke={action,pointer:e,distance:0,speed:10,id:e.pointerId}
  if(anchor&&action!=='parts'){
    const b=stage.getBoundingClientRect()
    stroke.dx=cursor.u-(e.clientX-b.left)/b.width;stroke.dy=cursor.v-(e.clientY-b.top)/b.height;anchor=false
  }
- if((action==='draw'&&tool!==6)||action==='light'){
+ if(action==='draw'&&tool!==6||action==='art'&&desk.tool()!=='magnet'){
   const base=polish({...work(),layer:null})
-  Object.assign(stroke,{field:new Float32Array(count),c:sheet().getContext('2d'),layer:sheet(),base:base.image});base.dispose()
+  stroke.base=base.image;base.dispose()
+  if(action==='draw')Object.assign(stroke,{field:new Float32Array(count),c:sheet().getContext('2d'),layer:sheet()})
  }
  trace(e)
 },true)
@@ -662,6 +703,7 @@ for(let ev of ['pointerup','pointercancel','lostpointercapture'])stage.addEventL
 
 function cancelTouch(){
  const str=stroke;stroke=null
+ if(str.base)str.base.width=0
  if(str.action==='rub')guideUI.rollback(str)
  else if(str.action==='parts')rackUI.cancel(str)
  else if(str.action==='aim')return
@@ -740,6 +782,19 @@ guideUI=controller({
  ink:()=>ink,setInk:t=>{ink=t;refreshTools()},render:()=>render=true,
  size,syncWorkbench,fit:()=>aim(view,false),inParts:()=>partsMode,busy:()=>!!stroke
 })
+desk=atelier({
+ active:()=>mode===3&&artMode,work,job:guideUI.job,solo:()=>solo,key:()=>side+id,live:s=>stroke===s,
+ save:saveState,commit:commitLayer,render:()=>render=true,sync:syncWorkbench,
+ remount:()=>{dispose(solo);mountSolo();makeTool();render=true},
+ light:(a,flash)=>{const t=a*Math.PI/180;light.position.set(-3*Math.cos(t)-4*Math.sin(t),4*Math.cos(t)-3*Math.sin(t),6);light.intensity=flash?2.08:1.62;render=true},
+ cure:()=>{$('stage').classList.add('activeLight');setTimeout(()=>$('stage').classList.remove('activeLight'),550)},
+ front:()=>{turn=false;aim(0,false)},turn:()=>{turn=true;refreshTools()}
+})
+$('quickArt').onclick=()=>{
+ mode=3;fullHand=false;show()
+ if(!guideUI.session())buttons('studioMode')[2].click()
+ document.querySelector('aside').scrollTop=0
+}
 changeSide('R');requestAnimationFrame(run)
 const normstr=t=>t.normalize('NFKC').toLowerCase().replaceAll(/\s/g,'');
 const tag=(t,value)=>{let a=document.createElement(t);a.textContent=value;return a}
