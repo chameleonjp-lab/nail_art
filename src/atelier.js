@@ -178,7 +178,8 @@ export function atelier(api){
   }
   if(!id())delete next.progress
   const parts=t==='jewel'?[...(nail().parts||[]),part(id(),p)]:null
-  if(parts&&api.conflict(parts)){api.remount();msg('飾りが重なります。位置か大きさを調整してください。');return}
+  const clash=parts&&api.conflict(parts)
+  if(clash){api.remount();msg(clash);return}
   store(next,parts)
   if(t==='ink'||t==='bloom'){
    let n=0,last=next

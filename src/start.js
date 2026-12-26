@@ -1,9 +1,13 @@
+import {freeCoat} from './aftercare.mjs'
+import {spa} from './handspa.js'
+import {transfers} from './transfer.js'
+import {drill,handpiece} from './drill.js'
 import {atelier} from './atelier.js'
 import {applyOptics, optical} from './optics.js'
 import {specialTool} from './special.js'
 import {contact,stamp as sweep,mapping,isFace,cutFile,fileEdge,fileContact,COUNT} from './contact.mjs'
 import {instrument,mountTool,release} from './instruments.js'
-import {decorateNail,seat,conflict} from './jewels.js'
+import {decorateNail,seat,collision} from './jewels.js'
 import {rack} from './accessories.js'
 import {controller} from './guided.js'
 import {sculpt,radii,frenchLimit} from './treatment.mjs'
@@ -86,7 +90,7 @@ function cap(p,s,an=false,material=null){
   for(let i=0;i<v.length;i++)v[i][2]+=.065
  }
  if(s.file)trim(v,uv,s.file,p,s)
- sculpt(v,uv,s)
+ sculpt(v,uv,s,p)
  if(s.cap&&s.layer?.heightMap){
   for(let i=0;i<v.length/2;i++){
    const [x,y]=uv[i]
@@ -148,6 +152,7 @@ function detail(h,active){
 let timer;
 function note(t){$('loadernote').textContent=t;clearTimeout(timer);timer=setTimeout(()=>$('loadernote').textContent='',2100)}
 function extra(){return Math.max(0,...sel[side].map(s=>s.cap?s.E-8:0))}
+let spaLayer,bath
 function size(){
  let w=stage.clientWidth,h=stage.clientHeight;if(!w||!h)return;
  let aspect=w/h;renderer.setSize(w,h,false);
@@ -156,12 +161,18 @@ function size(){
  const factor=Math.max(1.55,1/safe)
  let d=(mode===0&&view!==4?Math.max(.226+extra()*.0013,(.19+extra()*.001)/safe,.16/aspect):
   mode===2?Math.max(.041,span*factor,.026/aspect):Math.max(mode===3?.023:.035,span*factor,(p?.W||12)*.00165/aspect))/zoom
+ if(guideUI?.job()?.type==='handcare')d=Math.max(.19,.138/aspect)
  camera.left=-d*aspect/2;camera.right=-camera.left;camera.top=d*.5;camera.bottom=-camera.top;camera.updateProjectionMatrix();render=true
 }
 new ResizeObserver(size).observe(stage);
 function aim(v=0,reset=true){
  view=v;if(reset){zoom=1;pivot.position.set(0,0,0)}
  let h=getHand();if(!h)return;detail(h,mode===2||(mode===3&&!fullHand)||(mode===0&&v===4));let p=h.spec[id],q=new T.Quaternion(),o=V(),r=side==='R'?1:-1;
+ if(guideUI?.job()?.type==='handcare'){
+  detail(h,false);space.position.set(0,-.008,0);space.quaternion.identity()
+  pivot.rotation.set(0,guideUI.job().stage===2?Math.PI:0,0)
+  if(flipped)facePivot();size();return
+ }
  if(mode===0&&v!==4)o.set(-.010*r,.083+extra()*.0005,-.005);
  else{
    if((mode!==1)){q.fromArray(p.q);o.fromArray(p.o).multiplyScalar(.001)}
@@ -200,6 +211,9 @@ function cleanDemo(){
 // The hidden copy on the hand only needs rebuilding when leaving this view.
 let editedCap
 function show(reset=true){
+ spaLayer?.close();spaLayer=null;bath?.remove();bath=null;$('stage').classList.remove('caring')
+ machine.close()
+ seals.close()
  if(editedCap){updateCap(...editedCap);editedCap=null}
  pts.clear();down=null;prev=0
  let h=getHand();if(!h)return;
@@ -220,7 +234,7 @@ async function changeSide(s){
  catch(error){console.error(error);$('load').textContent='読み込めませんでした。再読み込みしてください。'}
 }
 function update(ch){
- if('j' in ch||'E' in ch)ch.file=null
+ if('j' in ch||'E' in ch){ch.file=null;ch.pinch=null;ch.smile=null}
  const h=getHand();if(!h)return;
  for(let k=0;k<5;k++)if((all&&mode===0)||id===k){if(guideUI.has(side+k)){note('施術中の指は自由施術で変更できます');continue}Object.assign(sel[side][k],ch);updateCap(h,k)}
  if((mode===1||mode===3)){dispose(solo);mountSolo();let r=pivot.quaternion.clone();aim(view,false);pivot.quaternion.copy(r)}
@@ -274,6 +288,7 @@ stage.onpointermove=e=>{
  pivot.quaternion.premultiply(new T.Quaternion().setFromEuler(new T.Euler(dy*.009,dx*.009,0))).normalize();on('viewbar',-1);render=true
 }
 function cancelPointers(){
+ machine.stop()
  if(stroke)cancelTouch()
  pts.clear();down=null;prev=0
 }
@@ -341,15 +356,25 @@ $('ink').onclick=$('mixBase').onclick=mixNow
 click('surface',finish=>update({finish}))
 let artMode=false,desk,partsMode=false,grip=1,flipped=false,align=false,anchor=false
 let cursor={u:.76,v:.45},alignPlaced=false
+const partError=parts=>collision(solo.geometry,parts,solo,getHand(),id)
 const rackUI=rack({$,list,buttons,on,items:()=>work().parts||[],save:parts=>{
- if(parts.length>=(work().parts?.length||0)&&conflict(solo.geometry,parts)){note('飾りが重なっています。位置か大きさを調整してください。');decorateNail(solo,work().parts);return}
+ const warning=parts.length>=(work().parts?.length||0)&&partError(parts)
+ if(warning){note(warning);decorateNail(solo,work().parts);render=true;return}
  saveState();work().parts=parts;commitLayer(work().layer)
 },mesh:()=>solo,redraw:()=>render=true,note})
+const machine=drill({
+ $,on,click,sheet,cpu:!renderer.isWebGLRenderer,side:()=>side,id:()=>id,
+ grip:()=>grip,facing:()=>flipped,source:()=>hands.R,target:()=>getHand().nails[id],turn:()=>turn,
+ enabled:()=>mode===3&&!guideUI.session()&&!artMode&&!partsMode,cap:()=>current().cap,nail:work,solo:()=>solo,
+ save:saveState,commit:commitLayer,render:()=>render=true,sync:syncWorkbench,
+ prepare:()=>{fullHand=false;turn=align=anchor=alignPlaced=false;tool=0;aim(0)}
+})
 function facePivot(){
  pivot.rotateOnWorldAxis(V(0,0,1),Math.PI)
 }
 $('facing').onclick=()=>{
- flipped=!flipped;facePivot();pivot.position.x*=-1;pivot.position.y*=-1
+ if(stroke)cancelTouch()
+ machine.reorient();flipped=!flipped;facePivot();pivot.position.x*=-1;pivot.position.y*=-1
  refreshFacing();if(artMode)desk.refresh();if(mode===2)step();render=true
 }
 function refreshFacing(){
@@ -358,7 +383,9 @@ function refreshFacing(){
  $('facing').title=flipped?'元の向きに戻す':'指先が手前に来る向きで見る'
 }
 function hold(i){
- grip=i?-1:1;on('grip',i);on('demoGrip',i)
+ if(stroke)cancelTouch()
+ machine.reorient()
+ grip=i?-1:1;on('grip',i);on('demoGrip',i);machine.sync()
  if(mode===2)step()
  render=true
 }
@@ -370,37 +397,52 @@ function revealArt(){
  const end=$('artGuide').getBoundingClientRect().bottom-box.getBoundingClientRect().top
  if(end>box.clientHeight-8||y<0)box.scrollTop+=y-8
 }
+const seals=transfers({
+ solo:()=>solo,work,save:saveState,commit:commitLayer,render:()=>render=true,
+ front:()=>{turn=false;aim(0,false);refreshTools()},
+ turn:()=>{turn=true;refreshTools()},
+ cure:()=>{$('stage').classList.add('activeLight');setTimeout(()=>$('stage').classList.remove('activeLight'),550)}
+})
 click('studioMode',i=>{
+ machine.close()
  if(desk.lock()&&i!==2)return
  partsMode=i===1;artMode=i===2;turn=false;alignPlaced=align=anchor=false
+ if(i===3&&!guideUI.session())seals.open()
+ else seals.close()
  syncWorkbench();revealArt()
+ if(seals.active()){
+  const box=document.querySelector('aside'),panel=$('studioMode')
+  box.scrollTop+=panel.getBoundingClientRect().top-box.getBoundingClientRect().top-5
+ }
 })
 $('hoverOnly').onclick=()=>{align=!align;alignPlaced=false;anchor=!align;turn=false;syncWorkbench()}
 function syncWorkbench(){
  const st=guideUI.job()
  const canPlace=mode===3&&(!st||st.type==='art')&&!guideUI.session()?.u.blocked
  if(!canPlace)partsMode=artMode=false
+ machine.sync()
  $('studio').classList.toggle('art',artMode);$('artPanel').hidden=!artMode
  if(artMode){if(tool===6)tool=0;desk.refresh()}
- $('studioMode').hidden=!canPlace||desk.lock();on('studioMode',artMode?2:+partsMode)
- $('workbench').hidden=mode!==3||guideUI.gesture()==='camera'||partsMode
+ $('studioMode').hidden=!canPlace||desk.lock();on('studioMode',seals.active()?3:artMode?2:+partsMode)
+ $('workbench').hidden=mode!==3||guideUI.gesture()==='camera'||partsMode||seals.active()
  $('studio').classList.toggle('isParts',partsMode)
- $('paintKit').hidden=partsMode;$('jewels').hidden=!partsMode
- $('ink').hidden=partsMode||st?.type==='file'
+ $('paintKit').hidden=partsMode||seals.active();$('jewels').hidden=!partsMode
+ $('ink').hidden=partsMode||seals.active()||st?.type==='file'
  $('hoverOnly').classList.toggle('on',align)
  $('hoverOnly').setAttribute('aria-pressed',align)
- $('hoverOnly').textContent=align?(st?.type==='rub'||tool===6?'ここから作業':'ここから描く'):'位置合わせ'
+ $('hoverOnly').textContent=align?(st?.type==='rub'||tool===6||machine.active()?'ここから作業':'ここから描く'):'位置合わせ'
  on('grip',grip===1?0:1);on('demoGrip',grip===1?0:1);$('demoGrip').hidden=mode!==2||demo===0;refreshFacing()
  if(partsMode)rackUI.refresh()
  if(mode===3)refreshTools()
  render=true
 }
 function refreshTools(){
+ machine.sync()
  $('ink').firstElementChild.style.background=ink
  $('file').title=current().cap?'先端を削る':'付け爪で使えます';$('scope').textContent=fullHand?'指だけ':'手全体'
  $('file').classList.toggle('on',tool===6&&!turn);$('file').disabled=!current().cap
  $('filing').hidden=tool!==6;$('flow').disabled=tool===6
- $('rotate').textContent=turn?(partsMode?'配置に戻る':'描く'):'回転'
+ $('rotate').textContent=turn?(machine.active()?'削りに戻る':partsMode||seals.active()?'配置に戻る':'描く'):'回転'
  $('rotate').classList.toggle('on',turn)
  $('wval').textContent=(+$('width').value).toFixed(2)+' mm'
  $('fval').textContent=$('flow').value+'%'
@@ -408,6 +450,14 @@ function refreshTools(){
  on('tools',turn?-1:tool);render=true
 }
 function makeTool(){
+ if(machine.active()){
+  const key='electric'+machine.head()
+  if(handle?.userData.key!==key){
+   release(handle);handle=handpiece(machine.head());handle.userData.key=key;scene.add(handle)
+  }
+  return
+ }
+
  const act=guideUI?.gesture(),t=artMode?desk.tool():''
  const kind=['magnet','spray','stamp','reverse','stencil','sticker','foil'].includes(t)?t:null
  const key=act==='rub'?(guideUI.job()?.careTool??(tool===3?7:8)):kind?kind+(t==='magnet'?$('magShape').value:''):artMode?(['dot','drop','bloom','glue','jewel'].includes(t)?2:['sponge','aurora','mirror','polar'].includes(t)?3:1):tool
@@ -421,6 +471,7 @@ function currentFilm(str,e){
  return {...brushFilm(force,+$('angle').value,str?.speed??10,+$('eta').value,+$('flow').value/100,str?.distance??0),force}
 }
 function footprint(film=currentFilm()){
+ if(machine.active())return machine.area()
  if(artMode){
   const t=desk.tool(),brush=['brush','magpaint','duo','sheer','dry'].includes(t)
   const d=t==='magnet'?3:+$('width').value*(brush?film.width:t==='spray'?.25+.015*+$('sprayGap').value:1)
@@ -465,7 +516,7 @@ function positionTool(){
    Object.assign(focus.style,{left:stage.clientWidth/2+point.x*scale+'px',top:stage.clientHeight/2-point.y*scale+'px',width:d+'px',height:d+'px'})
   }
  }
- if(mode!==3||!solo||turn||partsMode||act==='camera'||artMode&&!desk.drawable()){
+ if(mode!==3||!solo||turn||partsMode||seals.active()||act==='camera'||artMode&&!desk.drawable()){
   ring.hidden=true;if(handle)handle.visible=false
   if(artMode){$('film').textContent='';$('contactStatus').textContent=$('aTitle').textContent}
   if(turn)$('contactStatus').textContent='回転中です。正面に戻すと施術を続けられます。'
@@ -481,6 +532,11 @@ function positionTool(){
  ring.hidden=false
  ring.className=[inside?'':'out',align?'aim':'',tool===6&&act==='draw'?'file':''].join(' ')
  Object.assign(ring.style,{left:cursor.u*100+'%',top:cursor.v*100+'%',width:foot.rx*2*scale+'px',height:foot.ry*2*scale+'px'})
+ if(machine.active()){
+  const msg=align?'位置合わせ中 ・ 切削なし':machine.status(inside)
+  if($('contactStatus').textContent!==msg)$('contactStatus').textContent=msg
+  return
+ }
  const size=foot.diameter.toFixed(2)+' mm'
  const filing=tool===6&&act==='draw'&&!artMode
  const touch=filing&&inside&&fileEdge(solo.geometry.attributes.position,solo.matrixWorld.elements).some(q=>fileContact(q,[(ray.ray.origin.x-solo.matrixWorld.elements[12])*1000,(ray.ray.origin.y-solo.matrixWorld.elements[13])*1000],foot))
@@ -511,20 +567,24 @@ document.addEventListener('pointerdown',e=>{
  if(stroke&&!stage.contains(e.target))cancelTouch()
 },true)
 function snapshot(){
- const {file,layer,parts,artBase,chosen,seq}=work()
- return {lighting:desk.capture(),file,layer,parts,artBase,chosen,seq}
+ const {file,layer,parts,artBase,chosen,seq,removal,sheetKind,sheetBase}=work()
+ return {lighting:desk.capture(),file,layer,parts,artBase,chosen,seq,removal,sheetKind,sheetBase}
 }
-function restore({file,layer,parts,artBase,chosen,seq,lighting}){
- Object.assign(work(),{file,parts,artBase,chosen,seq})
+function restore({file,layer,parts,artBase,chosen,seq,removal,sheetKind,sheetBase,lighting}){
+ Object.assign(work(),{file,parts,artBase,chosen,seq,removal,sheetKind,sheetBase})
  $('film').textContent=''
- commitLayer(layer)
+ const fromSheet=seals.active()
+ if(fromSheet)seals.close()
+ commitLayer(layer,true)
+ if(fromSheet){turn=false;syncWorkbench()}
  if(artMode){turn=desk.completed();if(!turn)aim(0,false);desk.restore(lighting);refreshTools()}
  if(partsMode)rackUI.refresh()
 }
 function saveState(){
  history.push(snapshot());if(history.length>15)history.shift();future=[];refreshTools()
 }
-function commitLayer(layer){
+function commitLayer(layer,restoring=false){
+ if(!restoring&&!guideUI.session())freeCoat(work(),layer)
  work().layer=layer;if(!guideUI.session())editedCap=[getHand(),id];dispose(solo);mountSolo();makeTool();refreshTools();guideUI.mark();if(artMode){desk.refresh();refreshTools()}render=true
 }
 $('undo').onclick=()=>{if(history.length){future.push(snapshot());restore(history.pop())}}
@@ -614,6 +674,7 @@ function trace(e){
  const active=pointerCursor(e,str)
  if(str.action==='aim'){alignPlaced=true;return}
  const ray=pointerRay(),hit=active?hitNail(ray):null
+ if(str.action==='sheet'){seals.touch(str,isFace(hit)?{x:hit.uv.x,y:hit.uv.y}:null);return}
  if(str.action==='parts'){rackUI.trace(str,ray,isFace(hit)?hit:null,e);return}
  if(!isFace(hit)&&active&&str.action==='art'&&desk.tool()==='magnet'){
   const p=getHand().spec[id],l=solo.worldToLocal(ray.ray.origin.clone().setZ(0))
@@ -644,6 +705,7 @@ function trace(e){
  if(str.action==='draw'&&tool===6){fileStroke(xy,prev);return}
  if(str.action==='draw'&&tool===2&&str.mark)return
  str.map??=mapping(g.attributes.position.array,g.attributes.uv.array,g.index.array,mat)
+ if(machine.active()&&str.action==='draw'){machine.trace(str,prev,xy);return}
  if(str.action==='rub'){
   str.targets=[]
   sweep(str.map,from,xy,str.foot,k=>str.targets.push(k))
@@ -668,11 +730,15 @@ function trace(e){
 function finishStroke(){
  if(!stroke)return
  if(stroke.action==='art'){const str=stroke;stroke=null;desk.finish(str);if(str.base)str.base.width=0;render=true;return}
+ if(stroke.action==='sheet'){seals.finish(stroke);stroke=null;render=true;return}
  if(stroke.action==='parts'){rackUI.finish(stroke);stroke=null;render=true;return}
  if(stroke.action==='aim'){stroke=null;render=true;return}
  if(stroke.action!=='draw'){
   if(stroke.action==='rub'&&stroke.mark)guideUI.keepPass()
   stroke=null;render=true;return
+ }
+ if(machine.active()){
+  machine.finish(stroke);stroke=null;render=true;return
  }
  if(tool===6){
   if(stroke.mark){
@@ -722,7 +788,7 @@ stage.addEventListener('pointerdown',e=>{
  if(pts.size)return
  e.stopImmediatePropagation()
  stage.setPointerCapture(e.pointerId)
- const action=partsMode?'parts':align?'aim':artMode?'art':guideUI.gesture()
+ const action=seals.active()?'sheet':partsMode?'parts':align?'aim':artMode?'art':guideUI.gesture()
  stroke={action,pointer:e,distance:0,speed:10,id:e.pointerId}
  if(anchor&&action!=='parts'){
    const b=stage.getBoundingClientRect()
@@ -753,6 +819,7 @@ function cancelTouch(){
  if(str.preview)str.preview.width=0
  if(str.base)str.base.width=0
  if(str.action==='rub')guideUI.rollback(str)
+ else if(str.action==='sheet')seals.cancel()
  else if(str.action==='parts')rackUI.cancel(str)
  else if(str.action==='aim')return
  else{dispose(solo);mountSolo();makeTool()}
@@ -763,7 +830,7 @@ function controls(){
 }
 function startLesson(){
  let h=getHand(),p=h.spec[id];let s={...current(),cap:true};
- if(demo){s.j=3;s.E=4;s.art=0;s.file=s.layer=s.parts=null;s.rise=s.round=0}
+ if(demo){s.j=3;s.E=4;s.art=0;s.smile=s.pinch=s.file=s.layer=s.parts=null;s.rise=s.round=0}
  h.caps.forEach(n=>{if(n)n.visible=false});
  working=cap(p,s,!!demo);working.userData.moving=true;h.nails[id].add(working);if(demo){brush=applicator(demo);brush.userData.moving=true;h.nails[id].add(brush)}
  clock=0;stamp=performance.now();playing=true;lastStep=-1;controls();on('demos',demo);
@@ -815,10 +882,19 @@ function run(now){
  const dt=Math.min(.27,(now-stamp)/1000);stamp=now;
  if(mode===2&&playing&&working&&!$('book').open){clock=Math.min(1,clock+dt/lessons[demo][1]);step();if(clock===1){playing=false;controls()}}
  if(mode===0&&getHand()&&bend!==want){bend+=Math.sign(want-bend)*Math.min(Math.abs(want-bend),dt*1.25);getHand().mixer.setTime(bend*1.11);render=true}
- if(render){positionTool();renderer.render(scene,camera);render=false}
+ if(machine.tick(dt,handle))render=true
+ if(render){positionTool();renderer.render(scene,camera);spaLayer?.draw();render=false}
  requestAnimationFrame(run)
 }
 guideUI=controller({
+ spa:(st,u,notify)=>{
+  $('stage').classList.add('caring')
+  spaLayer=spa(stage,space,camera,getHand(),st,u,notify,()=>render=true)
+ },
+ water:value=>{
+  if(!bath){bath=document.createElement('div');bath.className='bath';stage.append(bath)}
+  bath.style.height=value*.93+'%'
+ },
  protectLayer:active=>{const eraser=buttons('tools')[5];eraser.disabled=active;eraser.title=active?'前の層を保護しています。修正は「戻す」を使います。':''},
  key:()=>side+id,mode:()=>mode,spec:()=>getHand().spec[id],solo:()=>solo,
  stored:k=>sel[k[0]][+k[1]],beginMode:()=>{mode=3;fullHand=false;show();document.querySelector('aside').scrollTop=0},
@@ -831,12 +907,21 @@ guideUI=controller({
  size,syncWorkbench,revealArt,fit:()=>aim(view,false),inParts:()=>partsMode,busy:()=>!!stroke
 })
 desk=atelier({
- conflict:parts=>conflict(solo.geometry,parts),active:()=>mode===3&&artMode,work,job:guideUI.job,solo:()=>solo,key:()=>side+id,live:s=>stroke===s,
+ conflict:partError,active:()=>mode===3&&artMode,work,job:guideUI.job,solo:()=>solo,key:()=>side+id,live:s=>stroke===s,
  save:saveState,commit:commitLayer,render:()=>render=true,sync:syncWorkbench,
  remount:()=>{dispose(solo);mountSolo();makeTool();render=true},
  light:(a,flash)=>{const t=a*Math.PI/180;light.position.set(-3*Math.cos(t)-4*Math.sin(t),4*Math.cos(t)-3*Math.sin(t),6);light.intensity=flash?2.08:1.62;render=true},
  cure:()=>{$('stage').classList.add('activeLight');setTimeout(()=>$('stage').classList.remove('activeLight'),550)},
  front:()=>{turn=false;aim(0,false)},turn:()=>{turn=true;refreshTools()}
+})
+click('quickPractice',i=>{
+ if(!getHand())return
+ mode=3;fullHand=false;show()
+ document.querySelector('aside').scrollTop=0
+ if(guideUI.session()){note('練習中の工程に戻りました');return}
+ if(i===0)$('chooseService').click()
+ if(i===1)$('dToggle').click()
+ if(i===2)buttons('studioMode')[3].click()
 })
 $('quickArt').onclick=()=>{
  mode=3;fullHand=false;show()

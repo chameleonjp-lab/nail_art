@@ -77,3 +77,15 @@ Node.js 24 で `node tests/service.mjs` と `node tests/verify.mjs` を実行し
     npx esbuild src/start.js --bundle --minify --outfile=dist/studio.js
 
 画面検査には tests/regression-preview.js、tests/courses-preview.js、tests/preview.js をこの順で一時的に連結します。模擬入力だけはブラウザによるポインターの捕捉を省きます。配信用は必ず src/start.js 単独から組み立て、検査ボタンが含まれないことを確認します。
+
+## 第8版　造形・電動マシン・シール・ケア
+
+最初の画面で「施術コース」「電動マシン」「シール」を選べます。手の練習は18コースです。既存の番号を保ち、立体造形に20〜22番を使います。足は手順のみです。各テストの対象と限界は [検証記録](docs/results.md) を参照してください。
+
+    npm install --no-save three@0.181.2 esbuild@0.28.2 @napi-rs/canvas@1.2.1
+    bash scripts/verify.sh --report
+    python3 -m pip install markdown-it-py
+    python3 scripts/plan.py
+    npx esbuild src/start.js --bundle --minify --outfile=dist/studio.js
+
+数値検査は14組です。--report を省くと docs/checks.json を変更しません。画面で模擬操作する場合は第7版の3ファイルの後に、tests/ 内の structure-preview.js、transfer-preview.js、drill-preview.js、spa-preview.js を順に連結します。検査用ファイルを配信物に含めないでください。

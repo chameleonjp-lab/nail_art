@@ -93,13 +93,18 @@ async function runPreview(first,last){
   frame.onload=async()=>{
    const doc=frame.contentDocument
    while(!doc.getElementById('load').hidden)await new Promise(r=>setTimeout(r,90))
-   doc.getElementById('quickArt').click()
-   doc.getElementById('aStep').click()
+   const shortcuts=doc.getElementById('quickPractice').children
+   for(const [label,n] of [['電動',1],['シール',2],['アート',-1]]){
+   if(n<0){doc.getElementById('quickArt').click();doc.getElementById('aStep').click()}
+   else shortcuts[n].click()
+
    for(let [width,height] of [[320,568],[390,844],[430,932],[402,874]]){
     frame.style.width=width+'px';frame.style.height=height+'px'
     await new Promise(r=>setTimeout(r,300))
-    const over=[...doc.querySelectorAll('header,aside,#artPanel,#artGuide,#studioMode,main')].filter(el=>el.scrollWidth>el.clientWidth+1)
-    report.textContent+=width+'x'+height+' 横幅超過 '+over.map(n=>n.id||n.tagName).join(',')+' '+over.length+'件\n'
+    const over=[...doc.querySelectorAll('header,aside,#artPanel,#artGuide,#studioMode,main,#dPanel,#sealPanel,#sealGuide,#sealPanel .line,#dPanel .line')].filter(el=>el.scrollWidth>el.clientWidth+1)
+    report.textContent+=label+' '+width+'x'+height+' 横幅超過 '+over.map(n=>n.id||n.tagName).join(',')+' '+over.length+'件\n'
+   }
+   doc.querySelector('#modes button').click()
    }
   }
  }

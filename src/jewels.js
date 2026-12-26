@@ -1,3 +1,4 @@
+import {boxes,overlaps,touchesNail,fingertip} from './clearance.js'
 import * as T from 'three'
 import {triangleAt} from './contact.mjs'
 import {release} from './instruments.js'
@@ -128,10 +129,34 @@ export function seat(item,g,part){
  }
  return true
 }
-export function conflict(g,parts){
- const pts=parts.map(p=>triangleAt(g.attributes.position.array,g.attributes.uv.array,g.index.array,p.u,p.v)?.point)
- return pts.some((p,i)=>!p||pts.slice(0,i).some((q,j)=>q&&V(...p).distanceTo(V(...q))*1000<(parts[i].size+parts[j].size)*.38))
+export function collision(g,parts,mesh=null,hand=null,id=-1){
+ const own=[],others=[]
+ if(mesh)mesh.updateWorldMatrix(true,false)
+ const transform=mesh?.matrixWorld||new T.Matrix4()
+ if(hand&&parts.length)hand.nails.forEach((n,i)=>{
+  if(i===id)return
+  const nail=hand.caps[i]||n
+  nail.updateWorldMatrix(true,false)
+  const group=nail.children.filter(o=>o.userData.jewel)
+  others.push({nail,skin:fingertip(hand.spec[i],n.matrixWorld),items:group.map(o=>boxes(o,nail.matrixWorld))})
+ })
+ for(const p of parts){
+  if(!p||!Number.isInteger(p.kind)||!types[p.kind]||![p.size,p.u,p.v,p.angle??0].every(Number.isFinite)||p.size<=0||p.size>7||p.u<0||p.u>1||p.v<0||p.v>1)return '配置する範囲を確認してください。'
+  const item=object(p.kind,p.color)
+  const valid=seat(item,g,{...p,angle:p.angle??0})
+  const hull=valid?boxes(item,transform):[]
+  release(item)
+  if(!valid)return '飾りの中心を爪の上に戻してください。'
+  if(own.some(other=>overlaps(hull,other)))return '飾りが重なります。位置・角度・サイズを調整してください。'
+  for(const {nail,items,skin} of others){
+   if(overlaps(hull,[skin])||items.some(b=>overlaps(hull,b))||hull.some(box=>touchesNail(box,nail)))
+    return 'ほかの指か飾りに触れています。位置や角度を変えてください。'
+  }
+  own.push(hull)
+ }
+ return ''
 }
+export const conflict=(g,parts)=>!!collision(g,parts)
 export function decorateNail(mesh,items=[]){
  for(const child of [...mesh.children])if(child.userData.jewel)release(child)
  items.forEach((part,index)=>{

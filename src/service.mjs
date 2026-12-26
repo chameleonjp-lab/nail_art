@@ -1,3 +1,5 @@
+import {handSteps,allowsRemoval,peelSheet} from './aftercare.mjs'
+import {structures,isStructure,structural,doseOK,curveOK,inspectAs} from './structure.mjs'
 import {fitCheck,inspectProfile} from './inspection.mjs'
 import {seal,abrasion,mold,dip} from './care.mjs'
 import data from './procedures.json' with {type:'json'}
@@ -8,6 +10,10 @@ export const keys=['R','L'].flatMap(s=>fingers.map((_,i)=>s+i))
 export const groups=[
  ['ケアとカラー',[3,4,5,6,7]],['補強と長さ出し',[8,9,10,11,12,13,14,15]],['メンテナンス',[16,17]],['手順を見る',[18]]
 ]
+// Preserve the original Nail Atlas indexes, including its read-only entries.
+export const catalog=[...courses,...structures]
+export const menu=[...groups.slice(0,2),['立体造形',[20,21,22]],...groups.slice(2)]
+export const maintenance=c=>c===16||c===17
 export const options={
  3:['ドライケア','ウォーターケア'],
  5:['拭き取りタイプ','ノンワイプ','ピールオフベース'],
@@ -52,10 +58,32 @@ function removal(v){
  return result
 }
 const artRefs=[[40],[40,42],[40],[40,42],[60],[59],[40,48],[45,47],[47],[46],[49],[48],[41],[59],[42],[42],[44],[58],[43],[51],[54,53],[51],[52],[50],[41,42],[41],[54,56],[55],[48],[53],[53],[65],[62,63],[64],[75],[70],[76],[76],[76],[76],[71,72],[74],[68,69,77],[52,65]]
+function structureJobs(c){
+ const prep=[care(),rub('光沢を落とす','中央と両脇を往復し、練習用の爪を整えます。',[8],[4],'sand',76),clean()]
+ const check=inspect('断面と仕上がりを確認','側面と先端から厚みと段差を確かめます。延長した場合は裏側も確認します。',c===20?[1,2]:[1,2,3],[39,91],[4,13])
+ if(c===20)return [...prep,
+  step('slice','材料を切り分ける','チューブから出す量を調整し、へらでひとつ分を切り取ります。',[34],[5]),
+  rub('高粘度ジェルを押し広げる','筆に専用液を含ませます。中央の赤い帯に材料を置き、そこから先端、根元、両脇へ広げます。',[34],[5,6],'direct',82),
+  light('造形した層を硬化'),rub('表面を整える','人工の層の表面を左右に動かしてなめらかにします。',[34,39],[4],'refine',55),clean(),...finish(),check]
+ const reverse=c===22,p=reverse?37:36
+ const white=rub(reverse?'壁に白い先端をつなぐ':'白い先端を作る','液を含ませた筆で白い粉を取ります。青い範囲に押し広げ、赤い弧の両端までつなぎます。',[p,31],[5,6],'ivory',82)
+ const rose=rub(reverse?'地色で境の壁を作る':'地色を白い弧につなぐ','地色の粉を取り、赤い弧から根元へ材料を配ります。左右の隅までなぞってください。',[p,31],[5,6],'rose',82)
+ const fitStep=fit(reverse?'ハーフチップを合わせる':'フォームを合わせる',reverse?23:29,reverse?'half':'form')
+ fitStep.smile=true
+ return [...prep,fitStep,...(reverse?[
+  step('seat','ハーフチップを密着','接着面と角度を調整し、気泡を残さず下ろします。',[23],[9]),
+  rub('接合部をならす','チップを横になぞって接合の段差を減らします。',[23],[4],'seam',76),
+  rose,wait('地色の壁を固定','境の弧を確認して地色の硬化まで待ちます。',[37]),white
+ ]:[white,rose]),
+ step('curve','延長部分の丸みをそろえる','模型の先端を両側から調整します。自爪は動きません。左右とも20〜70%、差は8以内が練習の目安です。',[38,p],[4]),
+ acrylicSet(),...(reverse?[]:[step('release','フォームを外す','先端の人工層を残して型だけを外します。',[29,36],[4])]),
+ file(),clean(),check]
+}
 export function route(c,v=0,art=1){
- if(!Number.isInteger(c)||c<3||c>17||!Number.isInteger(v)||v<0||v>=(options[c]?.length||1)||!arts[art]||!Number.isInteger(art)||art<1)throw Error('コースの条件を確認してください')
+ if(!Number.isInteger(c)||c<3||c>17&&!isStructure(c)||!Number.isInteger(v)||v<0||v>=(options[c]?.length||1)||!arts[art]||!Number.isInteger(art)||art<1)throw Error('コースの条件を確認してください')
  const r=[]
- if(c===17)r.push(...removal(v))
+ if(isStructure(c))r.push(...structureJobs(c))
+ else if(c===17)r.push(...removal(v))
  else {
  if(c===16)r.push(check('残せる層を選ぶ','密着した層と材料の適合を確認。浮きや亀裂を覆わないでください。',[78,79],[3,14]),rub('色を落として土台を残す','人工の色をなぞって減らします。密着した層は残します。',[78,79],[7,14],'fill',90))
  else if(c!==3)r.push(care())
@@ -124,9 +152,14 @@ export function route(c,v=0,art=1){
    if(v>=6)st.help=(v===7?'根元から先端へ':'左の縁から右の縁へ')+'、浮き始めた部分をたどって模型の膜を外します。中央だけでは取れません。'
    else if(v===2)st.help='人工層をなぞり、薄くなった部分の色と削り粉を見ます。'
   }
-  jobs.push(st)
+  if(c===3&&st.effect==='root'){
+   const practice=handSteps(v===1)
+   jobs.push(...practice.before,st,practice.after)
+  }else if(c===3&&st.effect==='oil')jobs.push(st,...handSteps(false).hand)
+  else jobs.push(st)
  }
  for(const st of jobs){
+  if(structural(st.effect))st.careTool=0
   if(abrasion(st.effect,v))st.careTool=6
   if(mold(st.effect))st.careTool=8
   if(dip(st.effect))st.help=st.effect==='tipPowder'?'取り分けた白い粉に先端だけを入れます。深さと角度で弧を調整します。':'取り分けた粉に模型の爪を沈め、引き上げます。粉が付いた範囲を確認します。'
@@ -139,9 +172,14 @@ export function ready(step,u){
  if(u.blocked)return false
  switch(step.type){
  case 'inspect':return u.inspection?.ok===true&&step.v.every(v=>u.seen.includes(v))
- case 'fit':return !fitCheck(step,u)
+ case 'fit':return !fitCheck(step,u)&&(!step.smile||Number.isFinite(u.smile)&&u.smile>=20&&u.smile<=75)
  case 'seat':return u.seat===100&&seal(u).ok
- case 'rub':return u.cover>=step.minimum&&(!dip(step.effect)||!u.immersion)
+ case 'slice':return doseOK(u.dose)&&u.cut===u.dose
+ case 'curve':return curveOK(u.left,u.right)
+ case 'bath':return u.immersed===true&&u.water===0
+ case 'handcare':return u.zones===3&&u.done===true
+ case 'rub':return (step.effect!=='off'||u.residue?.percent>=94&&u.residue?.weak?.length===0)&&u.cover>=step.minimum&&(!dip(step.effect)||!u.immersion)&&
+  (!structural(step.effect)||u.profile?.effect===step.effect&&u.profile.ok===true&&u.profile.percent===u.cover)
  case 'art':return !!(u.changed&&u.completedArt)
  case 'paint':case 'french':return !!(u.changed&&u.paint?.ok)
  case 'file':return u.changed
@@ -149,18 +187,25 @@ export function ready(step,u){
  }
 }
 export function begin(c,v,art,src,target){
+ if(c===17&&!allowsRemoval(src,v))throw Error('記録された材料と取り外し方法が一致しません')
  const steps=route(c,v,art)
- const draft=c>=16?clone(src):{...src,cap:false,natural:{cap:true,naturalBase:true,E:.6,j:2,col:0,art:0}}
+ const draft=maintenance(c)?clone(src):{...src,cap:false,natural:{cap:true,naturalBase:true,E:.6,j:2,col:0,art:0}}
  return {c,v,art,draft,steps,target,index:0,previous:[],form:null}
 }
 export function initStep(session){
  let s=session,st=s.steps[s.index]
- if(st.type==='fit'&&!s.draft.cap)s.draft={...s.draft,cap:true,layer:null,parts:[],col:0,art:0,finish:0,rise:0,polishWear:null,file:null}
+ if(st.type==='fit'&&!s.draft.cap)s.draft={...s.draft,cap:true,layer:null,parts:[],col:0,art:0,finish:0,rise:0,polishWear:null,file:null,pinch:null,smile:null}
  let a=surfaceState(s.draft)
  s.startForm=s.form
  s.u={done:false,seen:[],blocked:false,cover:0,changed:false,width:106,tilt:8,seat:0,peak:a.peak??48,rise:a.rise??24,length:s.draft.E,shape:s.draft.j,round:a.round??0}
  Object.assign(s.u,{dipAngle:45,immersion:0,grind:50,bead:50,liquid:150,entry:45,bond:100,notch:35,curl:55})
- if(st.type==='inspect')s.u.inspection=inspectProfile(a,s.c)
+ if(st.smile)s.u.smile=48
+ if(st.type==='bath')s.u.water=0
+ if(st.effect==='off')s.u.sheet=a.sheetKind
+ if(st.type==='slice')s.u.dose=0
+ if(st.type==='curve')Object.assign(s.u,{left:0,right:0})
+ if(structural(st.effect))s.u.loaded=0
+ if(st.type==='inspect')s.u.inspection=inspectProfile(a,inspectAs(s.c))
  s.start=clone(s.draft)
 }
 export function advance(s){
@@ -169,10 +214,17 @@ export function advance(s){
  if(s.index===s.steps.length-1)return 'finish'
  s.previous.push({draft:s.start,form:s.startForm,index:s.index})
  if(s.previous.length>3)s.previous.shift()
+ if(st.smile)s.draft.smile=s.u.smile
+ if(st.type==='curve')s.draft.pinch={left:s.u.left,right:s.u.right}
+ if(st.type==='slice')surfaceState(s.draft).dose=s.u.dose
+ if(st.effect==='direct')delete surfaceState(s.draft).dose
  if(st.type==='fit'){s.form=st.kind;s.draft.board={notch:s.u.notch,curl:s.u.curl,width:s.u.width,tilt:s.u.tilt}}
  if(st.effect==='fill'||st.effect==='thin')surfaceState(s.draft).parts=[]
  if(st.type==='release'||st.type==='seat'&&s.form!=='upper'){s.form=null;delete s.draft.board}
- if(st.effect==='off')s.draft={...s.draft,cap:false,natural:null,parts:[],layer:null,file:null,rise:0,polishWear:null,art:0,finish:0}
+ if(st.effect==='off'&&!(s.v===6&&peelSheet(surfaceState(s.draft)))){
+  s.draft={...s.draft,removal:null,sheetBase:null,sheetKind:null,cap:false,natural:null,parts:[],layer:null,file:null,rise:0,polishWear:null,art:0,finish:0,pinch:null,smile:null}
+  surfaceState(s.draft).removal=[]
+ }
  s.index++;initStep(s);return 'next'
 }
 export function back(s){
