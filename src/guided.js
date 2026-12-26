@@ -1,0 +1,335 @@
+import * as T from 'three'
+import {courses,arts,issues,digitName,options,begin,initStep,advance,back,clone,ready,surfaceState} from './service.mjs'
+import {makePass,panel,accent} from './treatment.mjs'
+import {pick,info,problems,confirmAbort,record,button,tag,select} from './service-ui.js'
+import {forms} from './forms.mjs'
+const $=id=>document.getElementById(id)
+const sessions=new Map()
+const drawing=step=>['paint','french','art','file'].includes(step?.type)
+let timer=null
+function flash(st){
+ $('stage').classList.remove('activeLight','drying')
+ clearTimeout(timer)
+ if(st){
+  $('stage').classList.add(st.type==='light'?'activeLight':'drying')
+  timer=setTimeout(()=>flash(null),680)
+ }
+}
+function formObject(p,a,upper){
+ const obj=new T.Group(),mat=(color,opacity=1)=>new T.MeshStandardMaterial({color,roughness:.48,transparent:opacity<1,opacity,side:T.DoubleSide})
+ const length=a.E+3
+ if(upper){
+  let verts=[],indices=[]
+  for(let i=0;i<=18;i++)for(let j=0;j<=18;j++){
+   let x=p.W*.55*(j/9-1),y=(p.L+a.E)*(i/18)
+   let z=Math.sqrt(Math.max(0,p.R**2-x*x))-p.R-.009*(y-.52*p.L)**2+1.48
+   verts.push(x,y,z);let n=i*19+j
+   if(i*j)indices.push(n-20,n-19,n,n-20,n,n-1)
+  }
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(verts,3));geo.setIndex(indices);geo.computeVertexNormals()
+  const shell=new T.Mesh(geo,mat('#b4e5f4',.34));obj.add(shell)
+ }else{
+  let w=p.W+4
+  function board(x,y,width,height,col,z=0){
+   const mesh=new T.Mesh(new T.BoxGeometry(width,height,.085),mat(col))
+   mesh.position.set(x,y,z);obj.add(mesh)
+  }
+  board(0,length/2,w,length,'#dbac6f')
+  for(let x=-Math.floor(w/2);x<=Math.floor(w/2);x++)board(x,length/2,x===0?.16:.046,length,'#805434',.05)
+  for(let y=1;y<length;y++)board(0,y,w,.052,'#74492b',.05)
+  obj.position.set(0,(p.L-.6)*.001,-.0014)
+  obj.rotation.x=-.15
+ }
+ obj.scale.setScalar(.001);obj.traverse(o=>o.userData.moving=true)
+ return obj
+}
+export function controller(api){
+ const key=()=>api.key(),session=()=>api.mode()===3?sessions.get(key()):null,job=()=>{let s=session();return s?.steps[s.index]}
+ let pass=null,locked=false,pending=0
+ function idle(){
+  cancelAnimationFrame(pending);pending=0;flash(null);pass=null
+  $('practice').hidden=api.mode()!==3
+  $('coursePanel').hidden=true;$('chooseService').hidden=false
+  $('studio').hidden=api.mode()!==3
+  for(const el of [$('clearArt'),$('coat'),$('file'),$('see'),$('scope'),$('tools'),$('ink'),$('studio').querySelector(':scope > .small')])el.hidden=false
+  $('practice').classList.remove('gesture')
+  api.protectLayer(false)
+ }
+ function repaint(){api.remount();decorate()}
+ function redraw(resetView=true){
+  api.show(resetView)
+  document.querySelector('aside').scrollTop=0
+ }
+ function create(i,v,art,target,where=key()){
+  const src=api.stored(where),s=begin(i,v,art,src,target)
+  initStep(s);sessions.set(where,s)
+  return s
+ }
+ function choose(){
+  const reservation=[...sessions.entries()].find(([k,s])=>s.target===key())
+  if(reservation){api.note(digitName(reservation[0])+'を先に仕上げてください');return}
+  const src=api.stored(key())
+  pick(key(),(i,v,art,target)=>{
+   create(i,v,art,target)
+   api.beginMode()
+  },!!(src.cap||src.natural?.layer),k=>sessions.has(k)||[...sessions.values()].some(s=>s.target===k))
+ }
+ $('chooseService').onclick=choose
+ $('fromDemo').onclick=()=>{if(sessions.has(key()))api.beginMode();else choose()}
+ function abort(){
+  sessions.delete(key());redraw();api.note('開始前に戻しました')
+ }
+ function retry(){
+  let s=session();s.draft=clone(s.start);s.form=s.startForm;initStep(s);redraw()
+ }
+ $('cancelCourse').onclick=()=>confirmAbort(abort)
+ $('retryJob').onclick=retry
+ $('prevJob').onclick=()=>{let s=session();if(!s.u.blocked&&back(s))redraw()}
+ $('jobInfo').onclick=()=>info(session(),job())
+ $('jobIssues').onclick=()=>problems(session(),job(),i=>{
+  let s=session();s.u.blocked=i;flash(null);drawControls()
+ },abort)
+ function next(){
+  const s=session(),st=job()
+  if(!s||locked||!ready(st,s.u)||api.busy())return
+  if(st.type==='rub'){
+   const a=surfaceState(s.draft)
+   a.layer=pass.finish()
+   if(st.effect==='top'||st.effect==='oil')a.finish=0
+   if(st.effect==='matte')a.finish=1
+   if(st.effect==='fill'){a.finish=0;a.art=0;a.rise=10;a.peak=65}
+   if(st.effect==='thin')a.rise=(a.rise||0)*.5
+  }
+
+  let status=advance(s)
+  locked=true;setTimeout(()=>{locked=false;statusUpdate()},250)
+  if(status==='finish'){
+   let k=key()
+   s.draft.lastService={name:courses[s.c][0],material:options[s.c]?.[s.v]||'',art:s.c===7?arts[s.art][1]:''}
+   if(s.c<16&&s.draft.cap)s.draft.natural=null
+   api.commit(s.draft);sessions.delete(k)
+   if(s.target&&!sessions.has(s.target))create(7,0,s.art,null,s.target)
+   redraw()
+   record(k,s,()=>api.move(s.target),api.hand)
+   return
+  }
+  if(st.type==='light'||st.type==='wait')flash(null)
+  redraw()
+ }
+ $('nextJob').onclick=next
+ function statusUpdate(){
+  let s=session(),st=job();if(!s||!st)return
+  let u=s.u
+  $('nextJob').disabled=locked||!ready(st,u)
+  $('prevJob').disabled=u.blocked||!s.previous.length
+  $('retryJob').disabled=!!u.blocked
+  if(u.blocked)return
+  let hint=$('jobStatus')
+  if(!hint)return
+  if(st.type==='fit')hint.textContent=ready(st,u)?'幅と傾きが合いました。':'幅を100%付近、傾きを0°付近に調整します。'
+  if(st.type==='inspect')hint.textContent=st.v.map(v=>['正面','側面','先端','裏側'][v]+(u.seen.includes(v)?' ✓':' 未確認')).join('　')
+  if(st.type==='rub'){$('completePass').disabled=u.cover<55||u.cover>=100;$('completePass').textContent=u.cover<55?'55%から残りを仕上げられます':u.cover>=100?'全面を仕上げました':'残りを仕上げる'}
+  if(st.type==='rub')hint.textContent='作業範囲 '+u.cover+'%　目標 '+st.minimum+'%'+(u.cover>=st.minimum&&u.cover<100?'　残りは次の工程で仕上げます。':'')
+  if(st.type==='paint'){hint.textContent='塗った範囲 '+(u.painted||0)+'%　目標 70%（全面塗りも可）';return}
+  if(drawing(st))hint.textContent=u.changed?'操作を反映しました。確認して進めます。':st.type==='file'?'先端を横になぞって削ります。':'模型の表面に描くと次へ進めます。'
+ }
+ function drawControls(){
+  const s=session(),st=job(),u=s.u,box=$('jobControls')
+  box.replaceChildren()
+  const a=surfaceState(s.draft),showTools=drawing(st)&&!u.blocked
+  $('studio').hidden=!showTools
+  api.protectLayer(showTools)
+  $('practice').classList.toggle('gesture',showTools)
+  $('coat').hidden=st.type!=='paint';$('file').hidden=st.type!=='file'
+  $('tools').hidden=$('ink').hidden=st.type==='file'
+  $('clearArt').hidden=$('see').hidden=$('scope').hidden=true
+  $('studio').querySelector(':scope > .small').hidden=true
+  $('courseName').textContent=digitName(key())+'　'+courses[s.c][0]+(s.c===7?(s.target?' 1/2':' 2/2'):'')
+  $('courseProgress').max=s.steps.length;$('courseProgress').value=s.index+1
+  $('jobCount').textContent=(s.index+1)+' / '+s.steps.length
+  $('jobTitle').textContent=st.title
+  $('jobHelp').textContent=st.help
+  $('nextJob').textContent=s.index===s.steps.length-1?'確定する':'次の工程'
+  $('serviceAlert').textContent=''
+  if(u.blocked){
+   tag('p',issues[u.blocked][1]+'。'+issues[u.blocked][3],box,'issue')
+   button('解消を確認して工程をやり直す',retry,box,'primary')
+   statusUpdate();return
+  }
+  function slider(label,k,min,max,unit,cb){
+   let wrap=tag('label',label,box),b=tag('input','',wrap),out=tag('output',u[k]+unit,wrap)
+   b.type='range';b.min=min;b.max=max;b.value=u[k];if(k==='length')b.step='.5';b.setAttribute('aria-label',label)
+   const format=v=>['round','rise'].includes(k)?(v/100).toFixed(2)+' mm':v+unit
+   out.textContent=format(u[k])
+   b.oninput=()=>{u[k]=+b.value;out.textContent=format(b.value);u.done=true;cb();statusUpdate()}
+  }
+  function views(arr){
+   let row=tag('div','',box,'svline')
+   arr.forEach(v=>button(['正面','側面','先端','裏側'][v]+'を見る',()=>api.view(v),row))
+  }
+  switch(st.type){
+   case 'check':{
+    let l=tag('label','',box),b=tag('input','',l)
+    b.type='checkbox';b.checked=u.done
+    l.append(s.index===0?'異常なし・希望と使用材料を確認':s.index===1?'衛生状態と器具の区別を確認':'内容を確認しました')
+    b.onchange=()=>{u.done=b.checked;statusUpdate()}
+    if(s.index===0)button('異常あり・施術を中止',abort,box)
+    if(s.index===1)button('清潔な器具と混在している',()=>{u.blocked=2;drawControls()},box)
+    if(s.index===s.steps.length-1)tag('small',courses[s.c][3],box)
+    break
+   }
+   case 'arch':
+    slider('厚み','rise',5,60,' × 0.01㎜',()=>{a.rise=u.rise;a.peak=u.peak;repaint()})
+    slider('頂点の位置','peak',30,70,'%',()=>{a.rise=u.rise;a.peak=u.peak;repaint()})
+    tag('small','根元を0%、先端を100%とした模型です。位置か厚みを動かして調整します。',box);break
+   case 'shape':
+    slider('先端の調整','round',0,26,' × 0.01㎜',()=>{a.round=u.round;repaint()})
+    tag('small','先端の丸みをスライダーで整えます。',box);break
+   case 'fit':
+    select('形',forms,j=>{a.j=j;u.shape=j;repaint()},box,u.shape)
+    slider('長さ','length',3,13,'㎜',()=>{a.E=u.length;repaint();api.size()})
+    slider('幅','width',85,115,'%',()=>repaint())
+    slider('傾き','tilt',-15,15,'°',()=>repaint());break
+   case 'seat':
+    slider('密着','seat',0,100,'%',()=>repaint())
+    tag('small','横から確認し、100%まで下ろします。',box);break
+   case 'inspect':views(st.v);break
+   case 'light':case 'wait':case 'release':{
+    let btn=button(st.type==='light'?'模型に照射する':st.type==='release'?'型を取り外す':'経過を再現する',()=>{
+     if(st.type==='release'){s.form=null;repaint()}
+     else flash(st)
+     u.done=true;btn.textContent=st.type==='release'?'型を外しました':st.type==='light'?'照射を再現しました':'経過を確認しました';btn.disabled=true;statusUpdate()
+    },box,'primary')
+    if(u.done){btn.textContent=st.type==='release'?'型を外しました':st.type==='light'?'照射を再現しました':'経過を確認しました';btn.disabled=true}
+    if(st.type!=='release')tag('small','模型上の演出です。実際の時間・条件とは異なります。',box)
+    break
+   }
+   case 'rub':
+    if(st.effect==='powder'){
+     let l=tag('label','粉の色',box),b=tag('input','',l);b.type='color';b.value=api.ink()
+     b.oninput=()=>{api.setInk(b.value);u.powder=b.value;u.mask=null;u.cover=0;repaint();statusUpdate()}
+    }
+    break
+   case 'french':{
+    let l=tag('label','',box),b=tag('input','',l);b.type='checkbox';b.checked=u.guide!==false;l.append('境界の補助を使う')
+    b.onchange=()=>u.guide=b.checked;break
+   }
+   case 'art':
+    tag('small',arts[st.art][4],box)
+    if([27,28,30,31].includes(st.art)){
+     let l=tag('label','',box),b=tag('input','',l);b.type='checkbox';b.checked=u.special!==false;l.append(st.art<30?'指で光の帯を動かす':'指で反射の位置を調整')
+     b.onchange=()=>u.special=b.checked
+    }
+    break
+  }
+  if(st.type==='rub')button('残りを仕上げる',()=>{
+   if(u.cover<55)return
+   pass.full();paintPass();u.cover=100;u.mask=pass.save();statusUpdate()
+  },box).id='completePass'
+  tag('small','',box).id='jobStatus';statusUpdate()
+ }
+ function decorate(){
+  let s=session(),st=job();if(!s)return
+  const u=s.u,n=api.solo(),p=api.spec(),a=surfaceState(s.draft)
+  let form=st.kind||s.form
+  if(form==='half'||st.kind==='half'){
+   const tx=n.material.map,c=tx.image.getContext('2d')
+   const y=Math.floor(896*(a.E+1.55)/(p.L+a.E))
+   c.fillStyle='#edccc1';c.fillRect(0,0,512,y);c.fillStyle='#955f6699';c.fillRect(0,y-6,512,7);tx.needsUpdate=true
+  }
+  if(form==='form'||form==='upper'){
+   const model=formObject(p,a,form==='upper');n.add(model)
+   if(st.type==='fit'&&form==='form'){
+    model.rotation.x+=u.tilt*Math.PI/180;model.scale.x*=u.width/100
+   }
+  }
+  if(st.type==='fit'&&form!=='form'){n.scale.x=u.width/100;n.rotation.x=u.tilt*Math.PI/180;n.position.z=.0012}
+  if(st.type==='seat'){n.rotation.x=.32*(1-u.seat/100);n.position.z=.0008*(1-u.seat/100)}
+  if(st.type==='rub'){
+   pass=makePass(st.effect,n.material.map.image,a,p,api.ink())
+   if(u.mask)pass.undo(u.mask);paintPass()
+  }
+ }
+ function paintPass(){
+   let tx=api.solo().material.map
+   tx.image.getContext('2d').drawImage(pass.paint(),0,0);tx.needsUpdate=true;api.render()
+ }
+ function enter(){
+  idle()
+  let s=session(),st=job();if(!s)return
+  $('coursePanel').hidden=false;$('chooseService').hidden=true
+  let u=s.u
+
+  if(st.type==='file')api.tool(6)
+  if(st.type==='paint')api.tool(0,s.ink||'#ba4266')
+  if(st.type==='french')api.tool(1,s.detailInk||'#fff6ed',76)
+  if(st.type==='art'){
+   let k=st.art
+   api.tool([13,20,25,26,36,40,43].includes(k)?2:[8,9,10,11,22,23,24].includes(k)?3:[7,12,29].includes(k)?4:1,s.detailInk||'#fff3e0')
+  }
+  if(st.type==='rub'){api.tool(['base','top','matte','extend','patch','powder','tipPowder'].includes(st.effect)?0:3,st.effect==='powder'?(u.powder||'#c06978'):undefined)}
+  if(['arch','seat'].includes(st.type))api.view(1)
+  decorate();drawControls()
+ }
+ function inspect(v){
+  const s=session()
+  if(job()?.type==='rub')$('serviceAlert').textContent=v?'正面に戻すと作業を再開できます。':''
+  if(job()?.type==='inspect'&&!s.u.blocked&&!s.u.seen.includes(v)){s.u.seen.push(v);statusUpdate()}
+ }
+ function gesture(){
+  const s=session(),st=job()
+  if(!s)return 'draw'
+  if(s.u.blocked)return 'camera'
+  if(st.type==='rub')return 'rub'
+  if(st.type==='art'&&s.u.special!==false&&[27,28,30,31].includes(st.art))return 'light'
+  return drawing(st)?'draw':'camera'
+ }
+ function mark(){
+  const s=session(),st=job();if(!s||!drawing(st))return
+  const a=surfaceState(s.draft),b=surfaceState(s.start)
+  s.u.changed=a.file!==b.file||a.layer!==b.layer
+  if(st.type==='paint'&&s.u.changed){
+   // Compare visible coverage and thickness with the start of this layer.
+   const mini=panel(24,42),g=mini.getContext('2d',{willReadFrequently:true})
+   function read(source){g.clearRect(0,0,24,42);if(source)g.drawImage(source,0,0,24,42);return g.getImageData(0,0,24,42).data}
+   let l=read(a.layer),r=read(b.layer),n=0
+   for(let j=0;j<l.length;j+=4){
+    const texel=Math.floor(((j/96|0)+.5)*448/42)*256+Math.floor((j/4%24+.5)*256/24)
+    if([0,1,2,3].some(i=>Math.abs(l[j+i]-r[j+i])>1)||a.layer?.heightMap?.[texel]>(b.layer?.heightMap?.[texel]||0))n++
+   }
+   s.u.painted=Math.round(n/10.08);s.u.changed=s.u.painted>=70
+  }else if(st.type==='paint')s.u.painted=0
+  if(st.type==='paint')s.ink=api.ink()
+  if(['art','french'].includes(st.type))s.detailInk=api.ink()
+  statusUpdate()
+ }
+ function flush(){
+  cancelAnimationFrame(pending);pending=0
+  if(!pass||!session())return
+  paintPass();session().u.cover=pass.coverage();statusUpdate()
+ }
+ function runStroke(str,x,y){
+  const s=session()
+  if(str.action==='rub'){
+   if(!str.backup)str.backup=s.u.mask||pass.save()
+   pass.line(x,y,str.last?.[0]??x,str.last?.[1]??y)
+   if(!pending)pending=requestAnimationFrame(flush)
+  }else{
+   let c=str.layer.getContext('2d')
+   c.clearRect(0,0,512,896)
+   const old=surfaceState(s.draft).layer
+   if(old){c.drawImage(old,0,0);str.layer.heightMap=old.heightMap}
+   accent(str.layer,job().art,x,y,api.ink())
+   let tx=api.solo().material.map,cc=tx.image.getContext('2d')
+   cc.drawImage(str.base,0,0);cc.drawImage(str.layer,0,0);tx.needsUpdate=true;api.render()
+  }
+  str.last=[x,y];str.mark=true
+ }
+ return {session,job,enter,inspect,gesture,mark,runStroke,has:k=>sessions.has(k),reset(){sessions.clear();idle()},
+  keepPass(){flush();session().u.mask=pass.save()},
+  rollback(str){if(str.action==='rub'&&pass){if(str.backup)pass.undo(str.backup);flush()}},
+  guidedTip:()=>job()?.type==='french'&&session().u.guide!==false,
+  isLocked:()=>sessions.size>0
+ }
+}

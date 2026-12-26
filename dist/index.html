@@ -7,6 +7,17 @@
 <div id="zoom"><button id="zplus" aria-label="拡大">＋</button><button id="zminus" aria-label="縮小">−</button><button id="center" aria-label="視点を戻す"><i data-icon="fit"></i></button></div>
 <div id="viewbar" class="seg"></div><div id="loadernote"></div></div>
 <aside><div class="line"><h1 id="title">ネイルデザイン</h1><span id="film" hidden></span><button id="pose"><i data-icon="hand"></i>指を曲げる</button></div><div id="fingers" class="seg"></div>
+<div id="practice" hidden>
+<button id="chooseService" class="svcStart"><span>工程に沿って施術</span><span>コースを選ぶ</span></button>
+<div id="coursePanel" hidden>
+<div class="svline"><b id="courseName"></b><button id="cancelCourse">中止</button></div>
+<progress id="courseProgress" aria-label="コースの進捗"></progress>
+<div class="svline"><h2 id="jobTitle"></h2><span id="jobCount"></span></div>
+<p id="jobHelp"></p><div id="jobControls"></div>
+<div id="jobActions" class="svline"><button id="prevJob">前の工程</button><button id="retryJob">やり直す</button><button id="nextJob" class="primary">次の工程</button></div>
+<div class="svline"><button id="jobInfo">道具と手順</button><button id="jobIssues">困ったとき</button></div>
+<p id="serviceAlert" role="status"></p>
+</div></div>
 <div id="studio" hidden>
 <div class="line"><button id="ink" class="primary"><span></span>筆の色を調整</button><button id="rotate">回転</button><button id="undo">戻す</button><button id="redo">進む</button></div>
 <div id="tools"></div>
@@ -27,10 +38,13 @@
 <div class="line space"><label for="len">先端の長さ</label><input type="range" id="len" min="3" max="13" step="0.5" value="7"><output id="mm"></output></div></section>
 <section id="paint"><div class="line"><h2>カラー</h2><output id="cname"></output></div><div id="colors"></div>
 <div id="finishes" class="seg"><button>単色</button><button>フレンチ</button><button>グラデ</button><button>花柄</button></div></section><div class="seg" id="surface"><button>ツヤ</button><button>マット</button><button>パール</button><button>ラメ</button></div><div id="note"></div></div>
-<div id="lesson" hidden><div id="demos"></div>
+<div id="lesson" hidden><button id="fromDemo" class="svcStart"><span>自分で施術する</span><span>コースを選ぶ</span></button><div id="demos"></div>
 <div class="line"><h2 id="step"></h2><output id="time"></output></div><p id="hint"></p>
 <div class="playrow"><button id="play" aria-label="再生"></button><input type="range" min="0" max="1000" value="0" id="progress" aria-label="再生位置"><button id="restart" aria-label="最初から"><i data-icon="reset"></i></button></div>
 <div id="steps"></div><p class="small">模型上で動きを観察するデモです。接着剤や硬化器の使用条件、実際の除去方法は製品ごとに異なります。</p></div></aside></main>
+<dialog id="serviceDlg" aria-labelledby="svcHeading">
+<div class="svline svhead"><h2 id="svcHeading"></h2><button id="svcClose">閉じる</button></div>
+<div id="svcBody"></div></dialog>
 <dialog id="mix" aria-label="調色パレット">
 <div class="compare"><div class="line"><button id="cancelMix">閉じる</button><b>調色パレット</b><button class="primary" id="applyMix">色を決定</button></div>
 <div class="pair"><figure><canvas id="before" width="180" height="220"></canvas><figcaption>元の色 <code id="oldHex"></code></figcaption></figure>
