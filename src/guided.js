@@ -2,7 +2,7 @@ import * as T from 'three'
 import {courses,arts,issues,digitName,options,begin,initStep,advance,back,clone,ready,surfaceState} from './service.mjs'
 import {makePass,panel,accent} from './treatment.mjs'
 import {pick,info,problems,confirmAbort,record,button,tag,select} from './service-ui.js'
-import {forms} from './forms.mjs'
+import {forms,bow,MAX_LENGTH} from './forms.mjs'
 const $=id=>document.getElementById(id)
 const sessions=new Map()
 const drawing=step=>['paint','french','art','file'].includes(step?.type)
@@ -22,7 +22,7 @@ function formObject(p,a,upper){
   let verts=[],indices=[]
   for(let i=0;i<=18;i++)for(let j=0;j<=18;j++){
    let x=p.W*.55*(j/9-1),y=(p.L+a.E)*(i/18)
-   let z=Math.sqrt(Math.max(0,p.R**2-x*x))-p.R-.009*(y-.52*p.L)**2+1.48
+   let z=Math.sqrt(Math.max(0,p.R**2-x*x))-p.R-bow(y,p.L)+1.48
    verts.push(x,y,z);let n=i*19+j
    if(i*j)indices.push(n-20,n-19,n,n-20,n,n-1)
   }
@@ -52,7 +52,7 @@ export function controller(api){
   $('practice').hidden=api.mode()!==3
   $('coursePanel').hidden=true;$('chooseService').hidden=false
   $('studio').hidden=api.mode()!==3
-  for(const el of [$('clearArt'),$('coat'),$('file'),$('see'),$('scope'),$('tools'),$('ink'),$('studio').querySelector(':scope > .small')])el.hidden=false
+  for(const el of [$('clearArt'),$('coat'),$('file'),$('see'),$('scope'),$('tools'),$('ink'),$('paintKit').querySelector(':scope > .small')])el.hidden=false
   $('practice').classList.remove('gesture')
   api.protectLayer(false)
  }
@@ -73,7 +73,7 @@ export function controller(api){
   pick(key(),(i,v,art,target)=>{
    create(i,v,art,target)
    api.beginMode()
-  },!!(src.cap||src.natural?.layer),k=>sessions.has(k)||[...sessions.values()].some(s=>s.target===k))
+  },!!(src.cap||src.natural?.layer||src.natural?.parts?.length),k=>sessions.has(k)||[...sessions.values()].some(s=>s.target===k))
  }
  $('chooseService').onclick=choose
  $('fromDemo').onclick=()=>{if(sessions.has(key()))api.beginMode();else choose()}
@@ -88,7 +88,7 @@ export function controller(api){
  $('prevJob').onclick=()=>{let s=session();if(!s.u.blocked&&back(s))redraw()}
  $('jobInfo').onclick=()=>info(session(),job())
  $('jobIssues').onclick=()=>problems(session(),job(),i=>{
-  let s=session();s.u.blocked=i;flash(null);drawControls()
+  let s=session();s.u.blocked=i;flash(null);drawControls();api.syncWorkbench()
  },abort)
  function next(){
   const s=session(),st=job()
@@ -144,7 +144,7 @@ export function controller(api){
   $('coat').hidden=st.type!=='paint';$('file').hidden=st.type!=='file'
   $('tools').hidden=$('ink').hidden=st.type==='file'
   $('clearArt').hidden=$('see').hidden=$('scope').hidden=true
-  $('studio').querySelector(':scope > .small').hidden=true
+  $('paintKit').querySelector(':scope > .small').hidden=true
   $('courseName').textContent=digitName(key())+'　'+courses[s.c][0]+(s.c===7?(s.target?' 1/2':' 2/2'):'')
   $('courseProgress').max=s.steps.length;$('courseProgress').value=s.index+1
   $('jobCount').textContent=(s.index+1)+' / '+s.steps.length
@@ -159,7 +159,7 @@ export function controller(api){
   }
   function slider(label,k,min,max,unit,cb){
    let wrap=tag('label',label,box),b=tag('input','',wrap),out=tag('output',u[k]+unit,wrap)
-   b.type='range';b.min=min;b.max=max;b.value=u[k];if(k==='length')b.step='.5';b.setAttribute('aria-label',label)
+   b.type='range';b.min=min;b.max=max;b.value=u[k];if(k==='length'){b.step='.5';b.value=u[k]}b.setAttribute('aria-label',label)
    const format=v=>['round','rise'].includes(k)?(v/100).toFixed(2)+' mm':v+unit
    out.textContent=format(u[k])
    b.oninput=()=>{u[k]=+b.value;out.textContent=format(b.value);u.done=true;cb();statusUpdate()}
@@ -169,16 +169,6 @@ export function controller(api){
    arr.forEach(v=>button(['正面','側面','先端','裏側'][v]+'を見る',()=>api.view(v),row))
   }
   switch(st.type){
-   case 'check':{
-    let l=tag('label','',box),b=tag('input','',l)
-    b.type='checkbox';b.checked=u.done
-    l.append(s.index===0?'異常なし・希望と使用材料を確認':s.index===1?'衛生状態と器具の区別を確認':'内容を確認しました')
-    b.onchange=()=>{u.done=b.checked;statusUpdate()}
-    if(s.index===0)button('異常あり・施術を中止',abort,box)
-    if(s.index===1)button('清潔な器具と混在している',()=>{u.blocked=2;drawControls()},box)
-    if(s.index===s.steps.length-1)tag('small',courses[s.c][3],box)
-    break
-   }
    case 'arch':
     slider('厚み','rise',5,60,' × 0.01㎜',()=>{a.rise=u.rise;a.peak=u.peak;repaint()})
     slider('頂点の位置','peak',30,70,'%',()=>{a.rise=u.rise;a.peak=u.peak;repaint()})
@@ -188,7 +178,7 @@ export function controller(api){
     tag('small','先端の丸みをスライダーで整えます。',box);break
    case 'fit':
     select('形',forms,j=>{a.j=j;u.shape=j;repaint()},box,u.shape)
-    slider('長さ','length',3,13,'㎜',()=>{a.E=u.length;repaint();api.size()})
+    slider('延長','length',3,MAX_LENGTH,' mm',()=>{a.E=u.length;repaint();api.fit()})
     slider('幅','width',85,115,'%',()=>repaint())
     slider('傾き','tilt',-15,15,'°',()=>repaint());break
    case 'seat':
@@ -219,7 +209,7 @@ export function controller(api){
     tag('small',arts[st.art][4],box)
     if([27,28,30,31].includes(st.art)){
      let l=tag('label','',box),b=tag('input','',l);b.type='checkbox';b.checked=u.special!==false;l.append(st.art<30?'指で光の帯を動かす':'指で反射の位置を調整')
-     b.onchange=()=>u.special=b.checked
+     b.onchange=()=>{u.special=b.checked;api.render()}
     }
     break
   }
@@ -263,7 +253,7 @@ export function controller(api){
 
   if(st.type==='file')api.tool(6)
   if(st.type==='paint')api.tool(0,s.ink||'#ba4266')
-  if(st.type==='french')api.tool(1,s.detailInk||'#fff6ed',76)
+  if(st.type==='french')api.tool(1,s.detailInk||'#fff6ed',1.5)
   if(st.type==='art'){
    let k=st.art
    api.tool([13,20,25,26,36,40,43].includes(k)?2:[8,9,10,11,22,23,24].includes(k)?3:[7,12,29].includes(k)?4:1,s.detailInk||'#fff3e0')
@@ -282,13 +272,14 @@ export function controller(api){
   if(!s)return 'draw'
   if(s.u.blocked)return 'camera'
   if(st.type==='rub')return 'rub'
+  if(st.type==='art'&&api.inParts())return 'draw'
   if(st.type==='art'&&s.u.special!==false&&[27,28,30,31].includes(st.art))return 'light'
   return drawing(st)?'draw':'camera'
  }
  function mark(){
   const s=session(),st=job();if(!s||!drawing(st))return
   const a=surfaceState(s.draft),b=surfaceState(s.start)
-  s.u.changed=a.file!==b.file||a.layer!==b.layer
+  s.u.changed=a.file!==b.file||a.layer!==b.layer||(a.parts!==b.parts&&!!(a.parts?.length||b.parts?.length))
   if(st.type==='paint'&&s.u.changed){
    // Compare visible coverage and thickness with the start of this layer.
    const mini=panel(24,42),g=mini.getContext('2d',{willReadFrequently:true})
@@ -313,7 +304,7 @@ export function controller(api){
   const s=session()
   if(str.action==='rub'){
    if(!str.backup)str.backup=s.u.mask||pass.save()
-   pass.line(x,y,str.last?.[0]??x,str.last?.[1]??y)
+   pass.coverTexels(str.targets)
    if(!pending)pending=requestAnimationFrame(flush)
   }else{
    let c=str.layer.getContext('2d')

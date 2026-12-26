@@ -28,7 +28,7 @@ export function pick(key,start,has,existing){
    const box=tag('div','',body,'choices')
    for(const i of ids)button(courses[i][0],()=>detail(i),box)
   }
-  tag('small','受付・衛生・仕上げ確認は各コース共通です。練習の記録はこの画面を開いている間だけ残ります。')
+  tag('small','道具の操作から始めます。練習の記録はこの画面を開いている間だけ残ります。')
  }
  function detail(i){
   open(courses[i][0])
@@ -36,7 +36,7 @@ export function pick(key,start,has,existing){
   if(i===18){
    tag('h3','足の施術手順')
    tag('p','足の模型はないため、ここでは手順を確認できます。')
-   for(let [j,t] of [[1,'受付'],[2,'衛生'],[18,'足のケアと彩色'],[19,'仕上げ']]){
+   for(let [j,t] of [[18,'足のケアと彩色']]){
     tag('h3',t);tag('p',courses[j][2]);tag('p',courses[j][3]);tag('small',courses[j][4])
    }
    method(90);return
@@ -73,10 +73,10 @@ function method(p,parent=body){
 }
 export function info(s,st){
  open('道具と手順')
- let index=s.index<2?s.index+1:s.index===s.steps.length-1?19:s.c
- const c=courses[index]
+ const c=courses[s.c]
  tag('h3',c[0]);tag('p',c[2]);tag('p',c[3]);tag('small',c[4])
  if(st.art){tag('h3',arts[st.art][1]);arts[st.art].slice(2).forEach(t=>tag('p',t))}
+ st.notes?.forEach(txt=>tag('p',txt))
  st.p.forEach(p=>method(p))
  const related=st.p.flatMap(p=>alternatives[p]||[])
  if(related.length){
@@ -109,7 +109,7 @@ export function record(key,s,onNext,onHand){
  open(digitName(key)+'の施術が完了')
  tag('h3',courses[s.c][0]+(options[s.c]?' ／ '+options[s.c][s.v]:''))
  if(s.c===7)tag('p',arts[s.art][1])
- tag('p',courses[s.c][3]);tag('small',courses[19][4])
+ tag('p',courses[s.c][3])
  if(s.target)button(digitName(s.target)+'の施術へ',()=>{close();onNext()},body,'primary svgo')
  else button('手全体で確認する',()=>{close();onHand()},body,'primary svgo')
  button('自由施術に戻る',close)

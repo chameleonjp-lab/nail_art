@@ -3,6 +3,12 @@ export const en=['Square','Squoval','Round','Oval','Point','Almond','Stiletto','
 export const names=['親指','人差し指','中指','薬指','小指'];
 const sat=t=>Math.max(0,Math.min(1,t));
 const sm=t=>(t=sat(t),t*t*(3-2*t));
+export const MAX_LENGTH=40
+// Continue the curve past the nail bed with a bounded slope on very long tips.
+export function bow(y,L){
+ const d=y-.52*L,k=.48*L+1
+ return d<=k?.009*d*d:.009*k*k+.018*k*(d-k)+.0006*(d-k)**2
+}
 export function edge(j,x,L,W,E){
  const a=Math.abs(x),q=Math.max(0,1-x*x),s=Math.min(E+.1,W*.54);
  return L+E-[.035*a**12,.23*s*(1-Math.sqrt(Math.max(0,1-x**10))),.72*s*(1-Math.sqrt(q)),.79*s*(1-Math.sqrt(q)),.46*s*a**1.42,.68*s*(1-Math.sqrt(q)),.28*s*a,.04*a**8,s*.46*(1-x),.16*s*(1-Math.sqrt(Math.max(0,1-x**8)))][j]
@@ -17,7 +23,7 @@ export function surface(p,j,E,x,t,cap=true){
  const factor=1-[0,0,0,.23*r2**1.3,.75*r2**1.31,.57*r2**1.45,.965*r2**1.13,.47*r**1.16,0,-.29*r**1.17][j];
  const w=W*.5*(cap?factor:1-.10*sm((y-L+4)/4))*(1-.066*(1-sm(y/(.46*L))))*(cap?1.02:1)
  const X=x*w
- const z=Math.sqrt(Math.max(.02,R*R-X*X))-R-.009*(y-.52*L)**2 + (cap?.56:0);
+ const z=Math.sqrt(Math.max(.02,R*R-X*X))-R-bow(y,L) + (cap?.56:0);
  return [X,y,z]
 }
 export function shape(p,j=2,E=.6,cap=true){
