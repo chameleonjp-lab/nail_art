@@ -14,21 +14,21 @@ function outline(i,cow){
   return [x+r*Math.cos(a),y+r*.63*Math.sin(a)]
  })
 }
-const rows=[line(.1,.28,.9,.28),line(.09,.56,.91,.56)],cols=[line(.32,.1,.32,.87),line(.66,.08,.66,.88)]
+const rows=[line(.1,.28,.9,.28),line(.09,.56,.91,.56)],cols=[line(.29,.055,.29,.91),line(.71,.055,.71,.91)]
 const W='#fff8e8',D='#432139',P='#ef94bd',A='#7851a3',G='#dfa445',R='#ac3459',B='#318586'
 const p=(tool,title,mm=2,color=W,lines=[wave],rule='line')=>({tool,title,mm,color,lines,rule})
 const action=(tool,title)=>({tool,title,rule:'action'})
 const cure=action('cure','ライトでこの層を固定'),coat=action('coat','磁性ジェルを全面に塗る'),lift=action('lift','型をはがす'),base=action('base','専用の下地を塗る')
 const mag=p('magnet','磁石で光を集める',3,W,[line(.23,.62,.72,.39)],'point')
-const seal=p('clear','透明ジェルで覆う',5.8,W,[...cols,line(.51,.09,.51,.88)])
+const seal=p('clear','透明ジェルで覆う',5.8,W,[...cols,line(.51,.05,.51,.91)])
 const glue=p('glue','固定用ジェルを置く',3,W,[point(.5,.48)],'point'),jewel=p('jewel','固定ジェルの上に飾りを置く',3,G,[point(.5,.48)],'point')
 const stamp=[action('plate','選んだ版に色を流す'),action('scrape','余分な色をかき取る'),action('pick','柄をスタンパーで拾う')]
 const veil=p('sheer','透ける色を重ねる',5,'#eda54a',seal.lines)
 const blend=p('blend','境界を縦になじませる',3,W,[line(.5,.85,.5,.12)],'vertical')
 const buff=p('mirror','粉を往復させて磨く',4.8,G,[[[.2,.14],[.28,.8],[.49,.12],[.63,.81],[.82,.13]]])
 const dust=action('dust','余分な粉を払う')
-const tip=p('brush','先端を弧に沿って塗る',2.5,W,[arc(.06),arc(.105)],'tip')
-const sparkle=p('glitter','先端にラメを集める',3.3,G,[arc(.1),arc(.16)],'tip')
+const tip=p('brush','先端を弧に沿って塗る',2.5,W,[arc(.028,.055),arc(.099,.09)],'tip')
+const sparkle=p('glitter','先端にラメを集める',3.3,G,[arc(.068),arc(.158)],'tip')
 const list=[null,[tip],
 [p('brush','細筆で先端をつなぐ',.4,W,[arc(.04,.04)],'tip')],
 [p('brush','先端に斜めの境界を引く',1.6,W,[line(.08,.31,.93,.06),line(.08,.2,.72,.05),line(.12,.12,.47,.04)],'diag')],
@@ -38,10 +38,10 @@ const list=[null,[tip],
 [sparkle,p('glass','先端にガラス片をのせる',2.2,W,[[[.3,.15]],[[.5,.09]],[[.71,.14]]],'front'),seal],
 [p('sheer','薄く広げる',5.8,'#ffdbcb',seal.lines.slice(0,2)),p('sponge','先端にたたき重ねる',5.8,W,[arc(.07),arc(.17)],'tip')],
 [p('sheer','左に色を置く',6,'#81caea',[[[.13,.08],[.18,.9],[.37,.88],[.36,.08]]],'left'),p('sheer','右に別色を置く',6,'#ffdcad',[[[.87,.08],[.85,.88],[.64,.85],[.64,.08]]],'right'),blend],
-[p('dot','中央に色を置く',1.7,'#ffad85',[point(.5,.46)],'center'),p('sponge','周囲をたたく',5.7,'#ffbe8f',[[[.47,.45],[.58,.49],[.46,.52],[.41,.47],[.51,.42]]])],
-[{...veil,color:P},tip,p('sponge','白の境界をぼかす',4.8,W,[arc(.22),arc(.29)],'tip')],
+[p('dot','中央に色を置く',1.7,'#ffad85',[point(.5,.46)],'center'),p('sponge','周囲をたたく',5.7,'#ffbe8f',[[[.47,.45],[.58,.49],[.46,.52],[.41,.47],[.51,.42]]]),p('dot','中央にもう一度色を重ねる',1.15,'#ec866c',[point(.5,.46)],'center')],
+[{...veil,color:P},cure,tip,cure,p('sponge','白の境界をぼかす',4.8,W,[arc(.22),arc(.29)],'tip')],
 [sparkle,p('glitter','少量を根元方向へ散らす',1.5,G,[line(.18,.12,.31,.44),line(.64,.12,.68,.39)])],
-[p('dot','点を2回以上置く',1.3,W,dots,'repeat')],
+[p('dot','間隔を空けて点を置く',1.3,W,dots,'repeat')],
 [p('brush','横に帯を引く',1.3,W,rows,'horizontal')],
 [p('sheer','縦に帯を引く',2.3,P,cols,'vertical'),p('sheer','横に重ねる',2.1,D,rows,'horizontal'),p('brush','細線を足す',.38,G,[line(.45,.06,.45,.9),line(.1,.66,.89,.66)])],
 [p('dry','縦のかすれを重ねる',1.4,W,Array.from({length:6},(_,i)=>line(.14+i*.14,.23,.14+i*.14,.77)),'vertical'),p('dry','別色を横に重ねる',.95,G,Array.from({length:7},(_,i)=>line(.09,.25+i*.085,.9,.25+i*.085)),'horizontal')],
@@ -57,8 +57,8 @@ const list=[null,[tip],
 [p('brush','丸い斑を描く',2.15,'#251c20',spots.map((_,i)=>[...outline(i,true),spots[i]]))],
 [coat,mag],
 [coat,mag,cure,p('magpaint','先端に別色を塗る',3,P,[arc(.08)],'tip'),{...mag,title:'先端の光だけを整える',lines:[arc(.1)],rule:'front'}],
-[p('flash','反射粒子を塗り広げる',5.8,P,seal.lines),action('flashOn','撮影光で比べる')],
-[base,buff,dust],[base,{...buff,tool:'aurora',title:'オーロラ粉を磨く',color:W},dust],
+[p('flash','反射粒子を塗り広げる',5.8,P,seal.lines)],
+[base,cure,buff,dust],[base,cure,{...buff,tool:'aurora',title:'オーロラ粉を磨く',color:W},dust],
 [base,p('foil','ホイルを押し当てる',3.6,G,[stone]),action('peel','フィルムをはがす')],
 [...stamp,p('stamp','柄を曲面に写す',6,W,[point(.5,.48)],'point')],
 [...stamp,action('back','裏面に副色を入れる'),p('reverse','裏彩色した柄を移す',6,W,[point(.5,.48)],'point')],
@@ -71,7 +71,13 @@ const list=[null,[tip],
 [p('film','フィルム片を置く',3.4,W,dots,'point'),seal],
 [p('aurora','オーロラを薄く入れる',4.4,W,[stone]),glue,jewel],
 [p('ink','石の色を置く',4.3,B,[vein]),cure,p('brush','鉱脈を細く描く',.32,G,[[...vein.slice(0,7),...grain]]),seal]]
-export const recipe=i=>list[i]?[...list[i],cure]:[]
+export function recipe(i){
+ if(!list[i])return []
+ const row=[...list[i],cure]
+ if(i===29)row.push(action('flashOn','硬化後に撮影光で比べる'))
+ if(i===27||i===28)row.push(action('compare','光を動かして帯を比べる'))
+ return row
+}
 export function accepts(s,t,pts=[]){
  if(!s||s.tool!==t)return false
  if(s.rule==='action')return true

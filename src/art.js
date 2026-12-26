@@ -1,3 +1,4 @@
+import {evaluateStep,remember} from './quality.mjs'
 import {optical} from './optics.js'
 import {media} from './media.mjs'
 import {accepts,recipe} from './recipes.mjs'
@@ -15,12 +16,14 @@ export function copy(old){
 export function operate(old,t,p={}){
  let a,pts=p.points||[],last=pts.at(-1)||{}
  if(['magnet','reset','coat'].includes(t)){
-  if(t==='magnet'&&(!(p.distance>0)||!pts.length))return null
+  if(t==='magnet'&&(!(p.distance>0)||!Number.isFinite(p.distance)||!pts.length||pts.some(q=>!Number.isFinite(q.x+q.y))))return null
+  if(t==='coat'&&old?.reserve)return null
   let opt=old?.optics
   for(const q of t==='magnet'?pts:[last])opt=optical(opt,t,{...p,...q,kind:'magnet'})
   if(opt===old?.optics)return null
   a=copy(old);a.optics=opt
   if(t==='coat'){
+   delete a.wet;delete a.adhesive
    const c=a.getContext('2d'),g=c.createLinearGradient(0,0,512,0)
    g.addColorStop(0,p.color);g.addColorStop(.31,p.color)
    g.addColorStop(.69,p.two?p.color2:p.color);g.addColorStop(1,p.two?p.color2:p.color)
@@ -75,29 +78,35 @@ export function operate(old,t,p={}){
    }
    a.optics={...old.optics,field}
   }
-  if(!['base','dust','flashOn','peel','plate','scrape','pick','back','advance'].includes(t))return null
+  if(!['base','dust','flashOn','compare','peel','plate','scrape','pick','back','advance'].includes(t))return null
  }
- if(old?.adhesive&&t!=='cure'&&!a.adhesive)a.adhesive=old.adhesive
+ if(old?.adhesive&&!['cure','coat'].includes(t)&&!a.adhesive)a.adhesive=old.adhesive
  if(old?.progress)a.progress=old.progress
  return a
 }
 export function info(a,id,run){
  const row=recipe(id),q=a?.progress,z=q&&q.id===id&&q.run===run?q:null,i=z?.i||0
- return {row,i,s:row[i],done:z?.done,n:z?.n||0,met:z?.met}
+ return {row,i,s:row[i],done:z?.done,n:z?.n||0,met:z?.met,hint:z?.hint,evidence:z?.evidence,ref:z?.ref}
 }
 export function track(a,old,id,run,t,pts){
  if(!a||!id)return !!a
- const {row,i,s,done,n,met}=info(old,id,run)
+ const {row,i,s,done,n,met,evidence,ref}=info(old,id,run)
  if(!s||done)return false
  if(t==='advance'?!met:!accepts(s,t,pts))return false
  const more=t==='advance'||s.rule==='action'
- a.progress=more?{id,run,i:Math.min(i+1,row.length-1),done:i===row.length-1}:{id,run,i,n:n+1,met:n+1>=(s.rule==='repeat'?2:1)}
+ if(more){
+  const last=i===row.length-1
+  a.progress={id,run,i:Math.min(i+1,row.length-1),done:last,ref:last?undefined:remember(id,s,ref,evidence)}
+ }else{
+  const result=evaluateStep(id,i,s,evidence,ref,a,pts)
+  a.progress={id,run,i,n:n+1,ref,...result}
+ }
  return true
 }
-export const part=(id,p)=>({u:p.points.at(-1).x/512,v:p.points.at(-1).y/896,angle:p.angle,size:p.mm||3.1,kind:id===36?11:2,color:p.color,fixed:true})
+export const part=(id,p)=>({u:p.points.at(-1).x/512,v:p.points.at(-1).y/896,angle:p.angle,size:p.mm||3.1,kind:p.kind??(id===36?11:2),color:p.color,fixed:true})
 export function example(s,line,id){
  const mm=s.mm||2
- return {angle:-28,shape:s.shape||'bar',distance:s.tool==='spray'?50:2,color:s.color||'#ffbfdb',color2:'#873955',eta:7.5,pattern:0,seed:45,flow:.88,art:id,tool:s.tool,points:line?.map(([x,y])=>({x:x*512,y:y*896,rx:mm*21,ry:mm*20,force:.48,speed:12}))||[]}
+ return {mm,angle:-28,shape:s.shape||'bar',distance:s.tool==='spray'?50:2,color:s.color||'#ffbfdb',color2:'#873955',eta:7.5,pattern:0,seed:45,flow:.88,art:id,tool:s.tool,points:line?.map(([x,y])=>({x:x*512,y:y*896,rx:mm*21,ry:mm*20,force:.48,speed:12}))||[]}
 }
 export function demoArt(id,check){
  let a=null,parts=[]

@@ -2,7 +2,7 @@ import assert from 'node:assert/strict'
 import {mix,Field,seal} from '../src/care.mjs'
 import {route,ready} from '../src/service.mjs'
 import {sculpt} from '../src/treatment.mjs'
-import {shape} from '../src/forms.mjs'
+import {shape,forms} from '../src/forms.mjs'
 import {readFileSync} from 'node:fs'
 
 for(const angle of [10,25,45,65,75])for(const qty of [50,90,100,115,140]){
@@ -62,7 +62,7 @@ for(let v=0;v<8;v++){
 }
 const wear=new Float32Array(128*224).fill(1)
 let count=0
-for(let side of ['R','L'])for(let p of JSON.parse(readFileSync('dist/'+side+'.json')))for(let j=0;j<10;j++)for(let E of [3,15,40]){
+for(let side of ['R','L'])for(let p of JSON.parse(readFileSync('dist/'+side+'.json')))for(let j=0;j<forms.length;j++)for(let E of [3,15,40]){
  let {v,uv}=shape(p,j,E,true),original=v.map(q=>[...q])
  sculpt(v,uv,{polishWear:wear})
  for(let i=0;i<v.length/2;i++){

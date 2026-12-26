@@ -62,4 +62,18 @@ Node.js 24 で `node tests/service.mjs` と `node tests/verify.mjs` を実行し
     npx esbuild tests/optics.mjs tests/all.mjs --platform=node --format=esm --bundle --external:@napi-rs/canvas --outdir=.test --out-extension:.js=.mjs
     node .test/optics.mjs && node .test/all.mjs --report
 
-文書は Python の Markdown と Node.js を使って python scripts/plan.py で更新します。tests/preview.js はローカル検査用で配信しません。タッチを模した試験のときだけブラウザが発行した入力に限定して setPointerCapture を呼び、start.js の後ろに試験用の処理を連結します。通常のビルドは冒頭のコマンドを使います。
+文書は Python の markdown-it-py と Node.js を使って python scripts/plan.py で更新します。tests/preview.js はローカル検査用で配信しません。タッチを模した試験のときだけブラウザが発行した入力に限定して setPointerCapture を呼び、start.js の後ろに試験用の処理を連結します。通常のビルドは冒頭のコマンドを使います。
+
+## 第7版　接触と仕上がりの再検査
+
+第6版の報告にある28技法の省略、同じ場所への反復、空振りでの切削、筆の再接触、フォーム両端の組み合わせ、塗り残し、段差の見逃しを検査します。20形状を選択できます。検査範囲と制限は docs/results.md、技法ごとの件数は docs/checks.json に記録します。
+
+    npm install --no-save three@0.181.2 esbuild@0.28.2 @napi-rs/canvas
+    for t in care service media technique verify; do node tests/$t.mjs || exit 1; done
+    npx esbuild tests/all.mjs tests/optics.mjs tests/models.mjs tests/adversarial.mjs --platform=node --format=esm --bundle --external:@napi-rs/canvas --outdir=.test --out-extension:.js=.mjs
+    for t in models optics adversarial; do node .test/$t.mjs || exit 1; done
+    node .test/all.mjs --report
+    python3 scripts/plan.py
+    npx esbuild src/start.js --bundle --minify --outfile=dist/studio.js
+
+画面検査には tests/regression-preview.js、tests/courses-preview.js、tests/preview.js をこの順で一時的に連結します。模擬入力だけはブラウザによるポインターの捕捉を省きます。配信用は必ず src/start.js 単独から組み立て、検査ボタンが含まれないことを確認します。

@@ -1,12 +1,19 @@
 // This entry is appended to start.js only in the local preview build.
 import {recipe as stages} from './recipes.mjs'
 import {triangleAt as onFace} from './contact.mjs'
+if(window===window.top){
 const qa=document.createElement('button')
 qa.textContent='44種を試験'
 qa.style='position:fixed;bottom:1px;left:4px;z-index:1000;background:white'
 document.body.append(qa)
-qa.onclick=async()=>{
- qa.hidden=true;document.querySelectorAll('body>button').forEach(b=>{if(b.textContent==='幅を検査')b.hidden=true})
+const one=document.createElement('button')
+one.textContent='11番を再試験'
+one.style='position:fixed;top:170px;left:5px;z-index:3000;background:white'
+document.body.append(one)
+one.onclick=()=>runPreview(11,11)
+qa.onclick=()=>runPreview(1,44)
+async function runPreview(first,last){
+ qa.hidden=true;document.querySelectorAll('body>button').forEach(b=>{b.hidden=true})
  const board=document.createElement('div')
  board.style='position:fixed;inset:0;z-index:999;background:white;overflow:auto;padding:8px'
  const report=document.createElement('pre');board.append(report)
@@ -30,7 +37,7 @@ qa.onclick=async()=>{
   stage.dispatchEvent(new PointerEvent(type,{clientX,clientY,pointerId:913,buttons:type==='pointerup'?0:1,pointerType:'touch',bubbles:true}))
  }
  let passed=0,bad=0
- for(let i=1;i<=44;i++){
+ for(let i=first;i<=last;i++){
   try{
    $('recipe').value=i;$('recipe').onchange()
    work().parts=[];commitLayer(null);history=[];future=[]
@@ -48,7 +55,7 @@ qa.onclick=async()=>{
       fire('pointerup',...l.at(-1))
       scene.updateMatrixWorld(true)
      }
-     if($('aStep').disabled)throw Error(s.tool+' '+$('aStatus').textContent)
+     if($('aStep').disabled)throw Error(s.tool+' '+$('directions').textContent+' '+$('aStatus').textContent+' '+JSON.stringify(work().layer?.progress?.evidence?.lines?.map(l=>[l.w,l.t,l.y,l.d])))
     }
     $('aStep').click();scene.updateMatrixWorld(true)
    }
@@ -72,7 +79,7 @@ qa.onclick=async()=>{
  }
  qa.hidden=false;qa.textContent='閉じる';qa.onclick=()=>location.reload()
 }
-if(window===window.top){
+ {
  const frame=document.createElement('iframe')
  frame.style='position:fixed;z-index:3000;left:0;top:0;background:white;border:0;width:402px;height:874px'
  const launcher=document.createElement('button')
@@ -97,4 +104,6 @@ if(window===window.top){
   }
  }
  document.body.append(launcher)
+}
+
 }

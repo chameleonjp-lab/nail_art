@@ -33,7 +33,7 @@ export function mixer(open,apply){
  const a=$('aMix'),b=$('bMix'),t=$('ratio')
  function paint(){
   result=hex(mix(pigment(rgb(a.value)),pigment(rgb(b.value)),t.value/100))
-  $('recipe').textContent=a.value+' × '+(100-t.value)+'%  ＋  '+b.value+' × '+t.value+'%'
+  $('mixFormula').textContent=a.value+' × '+(100-t.value)+'%  ＋  '+b.value+' × '+t.value+'%'
   $('diff').textContent='目標との色差（目安） '+(Math.sqrt(error(rgb(result),rgb(target)))/3).toFixed(1)+' / 255'
   $('newHex').textContent=result;sample($('after'),result)
   $('pickA').classList.toggle('on',!inp);$('pickB').classList.toggle('on',!!inp)
@@ -49,7 +49,7 @@ export function mixer(open,apply){
  $('auto').onclick=()=>{if($('code').reportValidity())auto()}
  $('exact').onclick=()=>{if($('code').reportValidity()){a.value=target;t.value=0;paint()}}
  $('cancelMix').onclick=()=>dlg.close()
- $('applyMix').onclick=()=>{apply(result);dlg.close()}
+ $('applyMix').onclick=()=>{if($('code').reportValidity()){apply(result);dlg.close()}}
  let shot=$('shot'),ctx=shot.getContext('2d',{willReadFrequently:true})
  $('photo').onchange=async e=>{
   let file=e.target.files[0];if(!file)return

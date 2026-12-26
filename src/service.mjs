@@ -1,3 +1,4 @@
+import {fitCheck,inspectProfile} from './inspection.mjs'
 import {seal,abrasion,mold,dip} from './care.mjs'
 import data from './procedures.json' with {type:'json'}
 export const {courses,issues,arts,methods}=data
@@ -137,12 +138,13 @@ export const surfaceState=s=>s.cap?s:(s.natural??={cap:true,naturalBase:true,E:.
 export function ready(step,u){
  if(u.blocked)return false
  switch(step.type){
- case 'inspect':return step.v.every(v=>u.seen.includes(v))
- case 'fit':return Math.abs(u.tilt)<=2&&Math.abs(u.width-100)<=2
+ case 'inspect':return u.inspection?.ok===true&&step.v.every(v=>u.seen.includes(v))
+ case 'fit':return !fitCheck(step,u)
  case 'seat':return u.seat===100&&seal(u).ok
  case 'rub':return u.cover>=step.minimum&&(!dip(step.effect)||!u.immersion)
  case 'art':return !!(u.changed&&u.completedArt)
- case 'paint':case 'french':case 'file':return u.changed
+ case 'paint':case 'french':return !!(u.changed&&u.paint?.ok)
+ case 'file':return u.changed
  default:return !!u.done
  }
 }
@@ -158,6 +160,7 @@ export function initStep(session){
  s.startForm=s.form
  s.u={done:false,seen:[],blocked:false,cover:0,changed:false,width:106,tilt:8,seat:0,peak:a.peak??48,rise:a.rise??24,length:s.draft.E,shape:s.draft.j,round:a.round??0}
  Object.assign(s.u,{dipAngle:45,immersion:0,grind:50,bead:50,liquid:150,entry:45,bond:100,notch:35,curl:55})
+ if(st.type==='inspect')s.u.inspection=inspectProfile(a,s.c)
  s.start=clone(s.draft)
 }
 export function advance(s){

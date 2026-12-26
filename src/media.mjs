@@ -319,8 +319,15 @@ export function media(old,op,params={}){
   s.reserve=null
  }else if(op==='bloom')spread(s)
  else if(op==='stroke'){
-  const points=simplify((params.points||[]).filter(p=>Number.isFinite(p?.x)&&Number.isFinite(p?.y)&&Math.abs(p.x)<4096&&Math.abs(p.y)<4096).map(point))
-  if(points.length){
+  // Restart interpolation after each excursion. A single drag still has a single undo entry.
+  const chunks=[]
+  for(const p of params.points||[]){
+   if(!Number.isFinite(p?.x)||!Number.isFinite(p?.y)||Math.abs(p.x)>=4096||Math.abs(p.y)>=4096)continue
+   if(!chunks.length||p.breakBefore)chunks.push([])
+   chunks.at(-1).push(point(p))
+  }
+  for(const chunk of single.has(s.tool)?chunks.slice(-1):chunks){
+   const points=simplify(chunk)
    if(s.tool==='pull'||s.tool==='blend')drag(s,points,s.tool==='blend')
    else deposit(s,points)
   }
