@@ -6,14 +6,22 @@
 <div id="float"><div id="lr" class="seg"><button class="on">右手</button><button>左手</button></div><button id="wire"><i data-icon="mesh"></i>メッシュ</button></div>
 <div id="zoom"><button id="zplus" aria-label="拡大">＋</button><button id="zminus" aria-label="縮小">−</button><button id="center" aria-label="視点を戻す"><i data-icon="fit"></i></button></div>
 <div id="viewbar" class="seg"></div><div id="loadernote"></div></div>
-<aside><div class="line"><h1 id="title">ネイルデザイン</h1><button id="pose"><i data-icon="hand"></i>指を曲げる</button></div><div id="fingers" class="seg"></div>
+<aside><div class="line"><h1 id="title">ネイルデザイン</h1><span id="film" hidden></span><button id="pose"><i data-icon="hand"></i>指を曲げる</button></div><div id="fingers" class="seg"></div>
 <div id="studio" hidden>
 <div class="line"><button id="ink" class="primary"><span></span>筆の色を調整</button><button id="rotate">回転</button><button id="undo">戻す</button><button id="redo">進む</button></div>
 <div id="tools"></div>
+<div class="line"><button id="file">ヤスリ</button><button id="scope">手全体</button><small>2本指で移動・拡大</small></div>
+<div id="filing" hidden><div class="line"><label for="grit">粗さ</label><select id="grit"><option value=".095">粗め</option><option value=".055" selected>標準</option><option value=".022">細かめ</option></select><label for="fileAngle">角度</label><input type="range" min="10" max="90" value="55" id="fileAngle"></div>
+<p class="small">付け爪の先端から約2.8 mm以内を左右になぞります。形・長さを選び直すと削った形が戻ります。</p></div>
 <div class="line"><label for="width">太さ</label><input type="range" min="3" max="175" id="width" value="82"><output id="wval"></output></div>
-<div class="line"><label for="flow">濃さ</label><input type="range" min="5" max="100" id="flow" value="86"><output id="fval"></output></div>
+<div class="line"><label for="flow">塗布量</label><input type="range" min="5" max="100" id="flow" value="86"><output id="fval"></output></div>
 <div class="line"><button id="coat">全面に塗る</button><button id="clearArt">手描きを消す</button><button id="see">手で見る</button></div>
-<p class="small">指で爪をなぞって描きます。別の色を重ねるときは筆の色を変更。回転中は描画を止めます。</p></div>
+<details id="gel"><summary>ジェルと筆の設定</summary>
+<div class="line"><label for="eta">粘度</label><select id="eta"><option value="0.735">やわらかめ　0.735 Pa·s</option><option value="7.5" selected>標準　7.5 Pa·s</option><option value="22.76">かため　22.76 Pa·s</option></select></div>
+<div class="line"><label for="force">筆圧</label><input type="range" id="force" min="0" max="100" value="44"><output id="forceVal"></output></div>
+<div class="line"><label for="angle">角度</label><input type="range" id="angle" min="10" max="90" value="35"><output id="angleVal"></output></div>
+<p class="small">平筆・細筆は、ゆっくり動かすほど厚く、強く押すほど広く薄く塗れます。角度は爪の面から測ります。指では設定値、対応ペンでは筆圧も使います。速度と一筆の中心厚は模型上の推定値です。</p></details>
+<p class="small">自爪には薄い下地を重ねます。ヤスリは付け爪専用です。別の色を重ねるときは筆の色を変更。回転中は描画を止めます。</p></div>
 <div id="style"><div id="wear" class="seg"><button>自爪</button><button class="on">付け爪</button></div>
 <button id="mixBase" class="primary">ベースを調色 ・ 写真から色を選ぶ</button><section id="config"><div class="line"><h2>爪の形</h2><output id="desc"></output></div><div id="shapes"></div>
 <div class="line space"><label for="len">先端の長さ</label><input type="range" id="len" min="3" max="13" step="0.5" value="7"><output id="mm"></output></div></section>
@@ -29,10 +37,11 @@
 <figure><canvas id="after" width="180" height="220"></canvas><figcaption>新しい色 <code id="newHex"></code></figcaption></figure></div><div id="recipe"></div></div>
 <div class="mixbody">
 <div class="line"><label class="file">写真を選ぶ<input type="file" accept="image/*" id="photo" hidden></label><small id="photoMsg">写真は端末内で処理します</small><button id="removePhoto">消す</button></div>
+<div class="line"><select id="area" aria-label="採色範囲"><option value="3">周囲 7 × 7</option><option value="0">1画素</option><option value="7">周囲 15 × 15</option></select><small id="diff"></small></div>
 <canvas id="shot" hidden></canvas>
 <div class="line goal">目標<input type="color" id="target" aria-label="目標色"><input type="text" id="code" aria-label="色番号" maxlength="7" spellcheck="false"><button id="auto">自動配合</button><button id="exact"></button></div>
 <div class="line"><button id="pickA">色 A</button><input type="color" id="aMix" aria-label="色A"><input id="ratio" type="range" min="0" max="100" aria-label="色Bの割合"><input type="color" id="bMix" aria-label="色B"><button id="pickB">色 B</button></div>
 <p>色 A か B を選び、下のパレットで色を入れ替えます。</p><div id="tray"></div>
-<p>写真や色番号から近い2色と割合を自動で探します。画面上での混色のため、実物のジェルの発色とは異なります。</p></div></dialog>
+<p>写真や色番号から近い2色と割合を自動で探します。光の吸収と散乱を3色で近似します。色差は0に近いほど画面の目標色に近くなります。撮影時の照明や顔料によって、実物のジェルの発色とは異なります。</p></div></dialog>
 <dialog id="book"><div class="btop"><div class="line"><h1>ネイル図鑑</h1><button id="close" aria-label="閉じる">×</button></div><input id="search" type="search" placeholder="技法・形・道具を検索" aria-label="図鑑を検索"><div id="filters" class="seg"><button class="on">爪の形</button><button>技術・アート</button><button>器具・材料</button><button>安全</button></div></div><div id="items"></div></dialog>
 <script src="./studio.js"></script></body></html>
