@@ -1,3 +1,5 @@
+import {fitCheck,inspectProfile} from './inspection.mjs'
+import {seal,abrasion,mold,dip} from './care.mjs'
 import data from './procedures.json' with {type:'json'}
 export const {courses,issues,arts,methods}=data
 export const fingers=['親指','人差し指','中指','薬指','小指']
@@ -58,7 +60,10 @@ export function route(c,v=0,art=1){
  if(c===16)r.push(check('残せる層を選ぶ','密着した層と材料の適合を確認。浮きや亀裂を覆わないでください。',[78,79],[3,14]),rub('色を落として土台を残す','人工の色をなぞって減らします。密着した層は残します。',[78,79],[7,14],'fill',90))
  else if(c!==3)r.push(care())
  if(c===3)r.push(step('shape','自爪の形を整える','左右の高さを見比べ、自由縁の範囲で先端を調整します。',[4],[4]),care(!!v),clean(),rub('保湿','爪周りの保湿を模型で表現します。表面に沿って指を動かします。',[89],[3],'oil'))
- else r.push(clean())
+ else {
+  if([8,11,12,13,14].includes(c))r.push(rub('光沢を落とす','模型の上でバッファーを軽く動かします。中央と両脇で光沢と傷を見比べ、粉は次の工程で拭き取ります。',[8],[4],'sand',76))
+  r.push(clean())
+ }
  if(c===4)r.push(clear('ベースコート',[11]),dry(),color(1,true),dry(),color(2,true),check('輪郭を見直す',methods[12][2],[12],[6]),dry(),clear('トップコート',[11],'top'),dry())
  if(c>=5&&c<=7){
   r.push(...(c===5&&v===2?[clear('ピールオフベース',[16]),light('ベースを硬化')]:base()),color(),light('カラーを硬化'))
@@ -72,7 +77,7 @@ export function route(c,v=0,art=1){
   r.push(arch(c===16?78+v:27+v,!!v),v?acrylicSet():light('造形層を硬化'))
   if(c===16)r.push(color(),light('カラーを硬化'),...finish())
  }
- if(c===9)r.push(check('補修範囲の確認','模型上の浅い亀裂を補います。傷や痛み、爪床への影響が疑われる場合は中止します。',[24,25,26],[3]),rub(v?'粉で補う':'補強布をなじませる','中央のガイド部分を横切るようになぞり、補修箇所を覆います。',[v?26:24,25],[3],v?'patchPowder':'patch',80),wait('補修材を固定','専用品の手順に合わせて硬化を確認します。',[v?26:24]))
+ if(c===9)r.push(rub('補修材の下地','中央の亀裂周辺だけに専用の接着層を広げます。',[25],[3],'patchBase',85),check('補修範囲の確認','模型上の浅い亀裂を補います。傷や痛み、爪床への影響が疑われる場合は中止します。',[24,25,26],[3]),rub(v?'粉で補う':'補強布をなじませる','中央のガイド部分を横切るようになぞり、補修箇所を覆います。',[v?26:24,25],[3],v?'patchPowder':'patch',80),wait('補修材を固定','専用品の手順に合わせて硬化を確認します。',[v?26:24]))
  if(c===10||c===11){
   let p=c===11?23:[22,21,19][v]
   r.push(fit(c===11?'部分チップの仮合わせ':'全面チップの仮合わせ',p,c===11?'half':'tip'),step('seat','チップを密着',methods[p][2],[p],[9]))
@@ -96,7 +101,7 @@ export function route(c,v=0,art=1){
   }
   r.push(c===13?acrylicSet():light('全体を本硬化'),step('release',c===14?'上型を外す':'フォームを外す','人工の先端が残ることを確認し、型だけを外します。',[p],[4]),file())
  }
- if(c===15)r.push(clear('専用液を塗る',[17]),powder(!!v),rub('余分な粉を払う','根元から先へ、余った粉を払います。',[17],[2],'dust'),clear('硬化促進剤',[17]),wait('材料の硬化','指定どおり硬化したら仕上げへ進みます。',[17]),clear('仕上げの専用液',[17],'top'),wait('仕上げを乾かす','製品指定の工程を確認します。',[17]))
+ if(c===15)r.push(clear('専用液を塗る',[17]),powder(!!v),...(v?[rub('地色の粉を重ねる','先端を白く残し、地色の粉に全体を沈めます。',[18],[2],'powderVeil',89)]:[]),rub('余分な粉を払う','根元から先へ、余った粉を払います。',[17],[2],'dust'),clear('透明層の下地',[17]),rub('透明な粉を重ねる','装飾を覆う透明な粉に全体を沈めます。',[17],[2],'clearDip',90),rub('浮いた粉を払う','余分な粉を払い、表面を確認します。',[17],[2],'dust'),clear('硬化促進剤',[17]),wait('材料の硬化','指定どおり硬化したら仕上げへ進みます。',[17]),clear('仕上げの専用液',[17],'top'),wait('仕上げを乾かす','製品指定の工程を確認します。',[17]))
  r.push(finishLook())
  }
  // Keep technical notes available with the operation they describe.
@@ -110,7 +115,21 @@ export function route(c,v=0,art=1){
    st.notes=notes.map(q=>q.help)
    notes=[]
   }
+  if(st.type==='arch'){
+   const acrylic=st.title.startsWith('アクリル')
+   jobs.push(rub(acrylic?'アクリルの玉を置く':'造形ジェルを配る',acrylic?'筆を置くたびに新しい玉を取ります。中央、先端、根元をつないで厚みを整えます。':'筆でジェルを置き、引き延ばします。両脇と根元を薄く、中央を高く保ちます。',st.p,st.risk,acrylic?'acrylic':'builder',27))
+  }
+  if(st.type==='file')jobs.push(rub('表面と両脇の整形','ヤスリを中央から左右へ。押した部分だけ厚みが減り、削り粉が出ます。',[39],[4],'refine',55))
+  if(st.effect==='off'){
+   if(v>=6)st.help=(v===7?'根元から先端へ':'左の縁から右の縁へ')+'、浮き始めた部分をたどって模型の膜を外します。中央だけでは取れません。'
+   else if(v===2)st.help='人工層をなぞり、薄くなった部分の色と削り粉を見ます。'
+  }
   jobs.push(st)
+ }
+ for(const st of jobs){
+  if(abrasion(st.effect,v))st.careTool=6
+  if(mold(st.effect))st.careTool=8
+  if(dip(st.effect))st.help=st.effect==='tipPowder'?'取り分けた白い粉に先端だけを入れます。深さと角度で弧を調整します。':'取り分けた粉に模型の爪を沈め、引き上げます。粉が付いた範囲を確認します。'
  }
  return jobs
 }
@@ -119,11 +138,13 @@ export const surfaceState=s=>s.cap?s:(s.natural??={cap:true,naturalBase:true,E:.
 export function ready(step,u){
  if(u.blocked)return false
  switch(step.type){
- case 'inspect':return step.v.every(v=>u.seen.includes(v))
- case 'fit':return Math.abs(u.tilt)<=2&&Math.abs(u.width-100)<=2
- case 'seat':return u.seat===100
- case 'rub':return u.cover>=step.minimum
- case 'paint':case 'art':case 'french':case 'file':return u.changed
+ case 'inspect':return u.inspection?.ok===true&&step.v.every(v=>u.seen.includes(v))
+ case 'fit':return !fitCheck(step,u)
+ case 'seat':return u.seat===100&&seal(u).ok
+ case 'rub':return u.cover>=step.minimum&&(!dip(step.effect)||!u.immersion)
+ case 'art':return !!(u.changed&&u.completedArt)
+ case 'paint':case 'french':return !!(u.changed&&u.paint?.ok)
+ case 'file':return u.changed
  default:return !!u.done
  }
 }
@@ -134,10 +155,12 @@ export function begin(c,v,art,src,target){
 }
 export function initStep(session){
  let s=session,st=s.steps[s.index]
- if(st.type==='fit'&&!s.draft.cap)s.draft={...s.draft,cap:true,layer:null,parts:[],col:0,art:0,finish:0,rise:0,file:null}
+ if(st.type==='fit'&&!s.draft.cap)s.draft={...s.draft,cap:true,layer:null,parts:[],col:0,art:0,finish:0,rise:0,polishWear:null,file:null}
  let a=surfaceState(s.draft)
  s.startForm=s.form
  s.u={done:false,seen:[],blocked:false,cover:0,changed:false,width:106,tilt:8,seat:0,peak:a.peak??48,rise:a.rise??24,length:s.draft.E,shape:s.draft.j,round:a.round??0}
+ Object.assign(s.u,{dipAngle:45,immersion:0,grind:50,bead:50,liquid:150,entry:45,bond:100,notch:35,curl:55})
+ if(st.type==='inspect')s.u.inspection=inspectProfile(a,s.c)
  s.start=clone(s.draft)
 }
 export function advance(s){
@@ -146,10 +169,10 @@ export function advance(s){
  if(s.index===s.steps.length-1)return 'finish'
  s.previous.push({draft:s.start,form:s.startForm,index:s.index})
  if(s.previous.length>3)s.previous.shift()
- if(st.type==='fit')s.form=st.kind
+ if(st.type==='fit'){s.form=st.kind;s.draft.board={notch:s.u.notch,curl:s.u.curl,width:s.u.width,tilt:s.u.tilt}}
  if(st.effect==='fill'||st.effect==='thin')surfaceState(s.draft).parts=[]
- if(st.type==='release'||st.type==='seat'&&s.form!=='upper')s.form=null
- if(st.effect==='off')s.draft={...s.draft,cap:false,natural:null,parts:[],layer:null,file:null,rise:0,art:0,finish:0}
+ if(st.type==='release'||st.type==='seat'&&s.form!=='upper'){s.form=null;delete s.draft.board}
+ if(st.effect==='off')s.draft={...s.draft,cap:false,natural:null,parts:[],layer:null,file:null,rise:0,polishWear:null,art:0,finish:0}
  s.index++;initStep(s);return 'next'
 }
 export function back(s){

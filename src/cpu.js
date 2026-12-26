@@ -12,7 +12,9 @@ export function makeRenderer(){
     if(c&&c.version===m.version)return c;
     let img=m.image;if(!img||!img.width)return null;
     if(!c){let a=document.createElement('canvas');a.width=img.width;a.height=img.height;
-      c={w:a.width,h:a.height,context:a.getContext('2d',{willReadFrequently:true})};textures.set(m,c)}
+      c={w:a.width,h:a.height,context:a.getContext('2d',{willReadFrequently:true})};textures.set(m,c)
+      const clear=()=>{a.width=0;c.px=null;textures.delete(m);m.removeEventListener('dispose',clear)}
+      m.addEventListener('dispose',clear)}
     c.context.drawImage(img,0,0);c.px=c.context.getImageData(0,0,c.w,c.h).data;c.version=m.version;return c;
  }
  const pos=new T.Vector3(),norm=new T.Vector3(),nmat=new T.Matrix3(),bm=new T.Matrix4();
@@ -70,6 +72,7 @@ export function makeRenderer(){
           r=s*A[a+5]+t*A[b+5]+u*A[d+5],g=s*A[a+6]+t*A[b+6]+u*A[d+6],blue;
          if(tex){let k=((r+.5|0)+(g+.5|0)*tex.w)*4;r=tex.px[k];g=tex.px[k+1];blue=tex.px[k+2]}
          else blue=s*A[a+7]+t*A[b+7]+u*A[d+7];
+         if(mat.userData.opticalCPU)[r,g,blue]=mat.userData.opticalCPU(s*A[a+5]+t*A[b+5]+u*A[d+5],s*A[a+6]+t*A[b+6]+u*A[d+6],r,g,blue,mesh.matrixWorld.elements)
          let line=wire?Math.max(0,.86-Math.min(s*ds,t*dt,u*du))*.84:0;
          let off=ii*4;
          buf[off]=(r*l+spec)*(1-line)+60*line;buf[off+1]=(g*l+spec)*(1-line)+22*line;buf[off+2]=(blue*l+spec)*(1-line)+44*line;buf[off+3]=255;

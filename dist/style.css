@@ -62,7 +62,7 @@ h1{font-size:1.1rem}#fingers{margin:6px 0 10px}section,#lesson{margin-top:13px;p
 .pair{display:flex;gap:6px;margin:5px 0 8px}
 .pair figure{margin:0;flex:1;text-align:center;font-size:13px;background:#f4eae9;border-radius:13px;padding:4px 0 7px}
 .pair canvas{display:block;height:clamp(62px,13dvh,130px);margin:auto}
-#recipe{font:13px monospace;text-align:center}
+#mixFormula{display:block;width:100%;font:.875rem monospace;text-align:center;overflow-wrap:anywhere}
 .mixbody{padding:7px 14px 16px}
 .mixbody .line{gap:4px;margin:4px 0;font-size:.84rem}
 .mixbody p{font-size:.78rem;margin:9px 0;color:#6d535e}
@@ -81,7 +81,7 @@ h1{font-size:1.1rem}#fingers{margin:6px 0 10px}section,#lesson{margin-top:13px;p
 .compare .line{gap:3px;font-size:clamp(13px,4vw,16px);white-space:nowrap}
 .compare button{padding:6px 8px;font-size:13px}
 #studio .line button{min-height:40px}
-@media(max-width:370px){.file,.mixbody small{font-size:11px}.file{padding:6px 4px}.compare{padding:4px 7px}.pair figure{font-size:12px}.mixbody .line{font-size:12px}#recipe{font-size:12px}.goal #exact{width:100%}}
+@media(max-width:370px){.file,.mixbody small{font-size:11px}.file{padding:6px 4px}.compare{padding:4px 7px}.pair figure{font-size:12px}.mixbody .line{font-size:12px}#mixFormula{font-size:12px}.goal #exact{width:100%}}
 
 #gel{margin:8px 0;border-block:1px solid var(--line);padding:8px 0}
 #gel summary{cursor:pointer;font-size:13px;font-weight:600;padding:5px 0}
@@ -190,3 +190,41 @@ h1{font-size:1.1rem}#fingers{margin:6px 0 10px}section,#lesson{margin-top:13px;p
 #jTypes button span{font-size:clamp(10px,2.7vw,12px)}
 #footprint.file{border-radius:50%}
 #float,#viewbar,#zoom{z-index:3}
+#quickArt{width:100%;min-height:44px;margin:0 0 12px;color:white;font-weight:650;background:linear-gradient(118deg,#522238,#983f69 49%,#a95378 60%,#722845 83%)}
+#artPanel{margin:10px 0 5px;background:#fff9f6;border:1px solid #e9d7d6;padding:10px;border-radius:16px}
+#artPanel select{color:#61223c;min-width:0;max-width:100%;flex:1;font-size:16px;border:1px solid #e5cacf;background:#fff;height:41px;padding:5px;border-radius:9px}
+#artPanel button{border:1px solid #e6ccd4;border-radius:10px;min-height:40px;padding:5px 9px}
+#artPanel .on,#artPanel .primary{background:#812b50;color:white}
+.artTop,#artGuide{display:flex;align-items:center;gap:7px;margin-bottom:7px}
+.artTop label{display:flex;gap:3px;align-items:center;font-size:.82rem}
+#artPanel input[type=color]{width:31px;height:36px;border:0;background:none;padding:0}
+#artGuide{padding:9px 0;border-block:1px solid #ead8d8;display:grid;grid-template-columns:40px 1fr auto;min-height:84px}
+#artTrace{width:40px;height:70px;background:#f4e6e9;border-radius:45% 45% 38% 38%}
+#artGuide b,#artGuide span{display:block}#artGuide b{font-size:.95rem}
+#aCount,#directions,#aStatus{font-size:.79rem;color:#80475c;line-height:1.55}
+#aStatus{display:block;overflow-wrap:anywhere}
+#artPanel output{min-width:59px;width:auto}
+#artPanel #freeActions button{flex:1}
+#studio.art #paintKit>:is(#tools,.line:has(#file),.line:has(#coat),.small),#studio.art #ink{display:none!important}
+#studio.art #editRow button{flex:1;border:1px solid #e6ccd4;min-height:40px}
+#studio.art #editRow .on{color:white;background:#812b50}
+.planLink{display:block;color:#805062;margin:25px auto;text-align:center;font-size:.84rem}
+@media(max-width:380px){#artPanel{padding:7px}#artPanel button{font-size:.8rem}#studioMode button{font-size:.8rem}#artPanel select{font-size:.91rem}.artTop{gap:4px}}
+#dualRow{font-size:.88rem;display:flex;align-items:center;padding:4px;gap:6px;margin-bottom:6px}
+#studio #dualMag{flex:0 0 auto;width:19px;height:19px}
+#studio #recipe,#studio #mat{opacity:1;color:#632338;-webkit-text-fill-color:#632338}
+#studio .artTop input[type=color]{flex:none}
+#artPanel button{white-space:nowrap}
+#artPanel input[type=range]{flex:1}
+#studio.art #editRow{margin:7px 0}
+#studio.art #freeActions button{white-space:normal}
+
+#shapeTabs{margin-top:10px}
+#shapes button{min-width:0;justify-content:flex-start;gap:3px}
+#shapes button svg{height:52px;width:32px;flex:none}
+#shapes button span{white-space:normal;word-break:normal;overflow-wrap:anywhere;font-size:.8rem;line-height:1.35;letter-spacing:0;text-wrap:balance;max-width:100%}
+#formNote{font-size:.875rem;color:#70334a;line-height:1.6;margin:10px 0 14px}
+@media(max-width:380px){#shapes{grid-template-columns:repeat(4,minmax(0,1fr))}}
+#artGuide{grid-template-columns:44px minmax(0,1fr) auto}
+#directions,#aStatus,#aCount{font-size:.875rem;overflow-wrap:anywhere}
+#artGuide #aStep{white-space:normal;max-width:5.8rem}

@@ -108,7 +108,29 @@ export function seat(item,g,part){
  item.rotateZ(-part.angle*Math.PI/180)
  item.position.fromArray(point).addScaledVector(n,.000012)
  item.scale.setScalar(part.size*.001)
+ if(part.kind===15){
+  // Fit the five individual links to the local curved surface.
+  const basis=V(1,0,0).applyQuaternion(item.quaternion)
+  const inv=item.quaternion.clone().invert(),r=part.size*.001
+  for(let j=0;j<5;j++){
+   const link=item.children[j],d=(j-2)*.184,pt=V(...point).addScaledVector(basis,d*r)
+   let best=Infinity,k=a
+   for(let h=0;h<49*55;h++){
+    const L=(position.getX(h)-pt.x)**2+(position.getY(h)-pt.y)**2
+    if(L<best){best=L;k=h}
+   }
+   const normalK=V().fromBufferAttribute(normal,k).normalize()
+   const lift=V().fromBufferAttribute(position,k).sub(pt).dot(normalK)/Math.max(.4,n.dot(normalK))
+   link.position.set(d,0,.058+Math.max(-.3,Math.min(.3,lift/r)))
+   link.quaternion.setFromUnitVectors(V(0,0,1),normalK.applyQuaternion(inv))
+   link.rotateX(j%2?.86:0)
+  }
+ }
  return true
+}
+export function conflict(g,parts){
+ const pts=parts.map(p=>triangleAt(g.attributes.position.array,g.attributes.uv.array,g.index.array,p.u,p.v)?.point)
+ return pts.some((p,i)=>!p||pts.slice(0,i).some((q,j)=>q&&V(...p).distanceTo(V(...q))*1000<(parts[i].size+parts[j].size)*.38))
 }
 export function decorateNail(mesh,items=[]){
  for(const child of [...mesh.children])if(child.userData.jewel)release(child)

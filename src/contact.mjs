@@ -74,18 +74,36 @@ export function stamp(map,from,to,foot,op){
  return total
 }
 export function layoutLength(E,L){return (L+E)*.001}
-export function cutFile(depth,mapX,fromX,toX,travel,foot,tilt,p,grit,E){
- let any=false
- if(travel<1e-6)return false
- const count=Math.max(1,Math.ceil(Math.abs(toX-fromX)/Math.max(.075,foot.rx*.22)))
- for(let j=0;j<count;j++){
-  const x=fromX+(toX-fromX)*(j+.5)/count
-  for(let k=0;k<49;k++){
-   const u=(x-mapX[k])/foot.rx
-   if(Math.abs(u)>=1)continue
-   const next=Math.min(E*.45,depth[k]+travel/count*(1-u*u)**2*grit*(.3+p)*(.45+.55*Math.sin(tilt)))
-   if(next>depth[k]+1e-8){depth[k]=next;any=true}
-  }
+// Project every free-edge vertex, including the shape left by an earlier stroke.
+// Compare in the same millimetres as the on-screen contact ellipse.
+export function fileEdge(edge,m){
+ const rim=[]
+ for(let k=0;k<49;k++){
+  const i=k+49*54,x=edge.getX(i),y=edge.getY(i),z=edge.getZ(i)
+  rim.push([(x*m[0]+y*m[4]+z*m[8])*1000,(x*m[1]+y*m[5]+z*m[9])*1000])
  }
- return any
+ return rim
+}
+export function fileContact([x,y],[a,b],foot){
+ return ((x-a)/foot.rx)**2+((y-b)/foot.ry)**2<1
+}
+export function cutFile(depth,rim,from,to,foot,tilt,p,grit,E){
+ const dx=to[0]-from[0],dy=to[1]-from[1]
+ if(![...from,...to,foot.rx,foot.ry,tilt,p,grit,E].every(Number.isFinite)||
+    foot.rx<=0||foot.ry<=0||Math.abs(dx)<1e-6||rim.length!==49)return false
+ const passes=Math.min(2048,Math.max(1,Math.ceil(5*Math.hypot(dx/foot.rx,dy/foot.ry))))
+ const loss=Math.abs(dx)/passes*grit*(.3+p)*(.45+.55*Math.sin(tilt))
+ let changed=false
+ for(let k=0;k<49;k++){
+  const [a,b]=rim[k]
+  let wear=0
+  for(let j=0;j<passes;j++){
+   const t=(j+.5)/passes,u=(from[0]+dx*t-a)/foot.rx,v=(from[1]+dy*t-b)/foot.ry
+   const force=1-u*u-v*v
+   if(force>0)wear+=force*force
+  }
+  const next=Math.min(E*.45,depth[k]+wear*loss)
+  if(next>depth[k]+1e-8){depth[k]=next;changed=true}
+ }
+ return changed
 }

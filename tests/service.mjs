@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import {alternatives,keys,issues,arts,courses,methods,groups,options,route,begin,ready,advance,initStep,back,clone,surfaceState} from '../src/service.mjs'
-import {shape} from '../src/forms.mjs'
+import {shape,forms} from '../src/forms.mjs'
 import {clipTip,sculpt} from '../src/treatment.mjs'
 const base={E:7,j:5,col:2,art:3,cap:true,layer:{original:true},natural:{E:.6,col:2,layer:{old:true}}}
 const refs=new Set(),situations=new Set(),paths=new Set()
@@ -30,7 +30,8 @@ for(let i=3;i<=17;i++){
     if(st.type==='rub'){s.u.cover=st.minimum-1;assert(!ready(st,s.u))}
     if(st.type==='fit'){s.u.width=100;assert(!ready(st,s.u))}
     if(st.type==='seat'){s.u.seat=99;assert(!ready(st,s.u))}
-    const u={width:100,tilt:0,cover:100,seat:100,changed:true,done:true,seen:[1,2,3]}
+    if(st.type==="art")assert(!ready(st,{changed:true}))
+    const u={paint:{ok:true},completedArt:true,width:100,tilt:0,cover:100,seat:100,changed:true,done:true,seen:[1,2,3]}
     Object.assign(s.u,u,{blocked:2})
     assert.equal(advance(s),'incomplete');stats.stops++
     s.u.blocked=false
@@ -62,7 +63,7 @@ for(let n of [0,45])assert.throws(()=>route(7,0,n))
 const field=new Float32Array(256*448).fill(5);clipTip(field)
 assert(field[129]===5&&field[256*60]>0&&field[256*60+128]===0&&field[256*86]===0)
 for(let side of ['R','L'])for(let p of JSON.parse(fs.readFileSync('dist/'+side+'.json'))){
- for(let j=0;j<10;j++)for(let peak of [30,48,70])for(let rise of [5,60]){
+ for(let j=0;j<forms.length;j++)for(let peak of [30,48,70])for(let rise of [5,60]){
   const {v,uv}=shape(p,j,7,true),orig=v.map(t=>t.slice())
   sculpt(v,uv,{peak,rise});stats.profiles++
   for(let k=0;k<v.length;k++){

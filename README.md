@@ -53,3 +53,27 @@ Node.js 24 で `node tests/service.mjs` と `node tests/verify.mjs` を実行し
     node /tmp/nail-models-test.mjs
 
 正面で左右10本、10形状、延長3・13・25・40 mmの400条件を使います。中央で8通りの接触範囲を検査し、40 mmでは対面に変えた際の軌跡も比較します。測るのは256×448の塗布用格子で対象になる点の幅です。色の濃淡や端の見え方、実物の筆との比較は含みません。手描きの極細線は長い爪や斜めから見た場合に格子の間隔の影響を受けます。実機のSafariと異なる環境で確認した場合はその点を区別します。
+
+## 第6版　材料と工程
+第4・5版の手順と異なる点は、44種類で専用の道具と工程を使うこと、通常の装飾配置時に重なりを判定することです。磁石は固める前の磁性ジェルにだけ作用します。画面上の数値は模型用です。詳しい条件は dist/plan.html にあります。
+
+    npm install --no-save three@0.181.2 esbuild@0.28.2 @napi-rs/canvas
+    node tests/care.mjs && node tests/media.mjs
+    npx esbuild tests/optics.mjs tests/all.mjs --platform=node --format=esm --bundle --external:@napi-rs/canvas --outdir=.test --out-extension:.js=.mjs
+    node .test/optics.mjs && node .test/all.mjs --report
+
+文書は Python の markdown-it-py と Node.js を使って python scripts/plan.py で更新します。tests/preview.js はローカル検査用で配信しません。タッチを模した試験のときだけブラウザが発行した入力に限定して setPointerCapture を呼び、start.js の後ろに試験用の処理を連結します。通常のビルドは冒頭のコマンドを使います。
+
+## 第7版　接触と仕上がりの再検査
+
+第6版の報告にある28技法の省略、同じ場所への反復、空振りでの切削、筆の再接触、フォーム両端の組み合わせ、塗り残し、段差の見逃しを検査します。20形状を選択できます。検査範囲と制限は docs/results.md、技法ごとの件数は docs/checks.json に記録します。
+
+    npm install --no-save three@0.181.2 esbuild@0.28.2 @napi-rs/canvas
+    for t in care service media technique verify; do node tests/$t.mjs || exit 1; done
+    npx esbuild tests/all.mjs tests/optics.mjs tests/models.mjs tests/adversarial.mjs --platform=node --format=esm --bundle --external:@napi-rs/canvas --outdir=.test --out-extension:.js=.mjs
+    for t in models optics adversarial; do node .test/$t.mjs || exit 1; done
+    node .test/all.mjs --report
+    python3 scripts/plan.py
+    npx esbuild src/start.js --bundle --minify --outfile=dist/studio.js
+
+画面検査には tests/regression-preview.js、tests/courses-preview.js、tests/preview.js をこの順で一時的に連結します。模擬入力だけはブラウザによるポインターの捕捉を省きます。配信用は必ず src/start.js 単独から組み立て、検査ボタンが含まれないことを確認します。
