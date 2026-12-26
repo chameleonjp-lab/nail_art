@@ -27,7 +27,7 @@ const light=(title='ライトで硬化',help='皮膚に材料が付いていな�
 const wait=(title,help,p)=>step('wait',title,help,p)
 const dry=()=>wait('自然乾燥','塗膜に触れず、乾いたことを確認します。ライトは使いません。',[11])
 const clean=()=>rub('表面を清拭','パッドで根元から先へ拭い、両脇もなぞります。白い粒は残った粉の見本です。',[9],[2],'dust',80)
-const care=()=>check('爪周りを整える','根元と両脇を観察。生きた皮膚と、表面に残った角質を区別します。',[6,7],[3])
+const care=(wet=false)=>rub(wet?'ウォーターケア':'爪周りを整える',wet?'根元の湿らせた範囲をなぞり、爪の表面を整えます。':'根元の淡い帯を端から端へなぞります。周囲の皮膚には色が付きません。',wet?[5,7]:[6,7],[3],'root',72)
 const clear=(title,p,effect='base')=>rub(title,'透明な層を中央から両脇へ塗り広げます。指を滑らせて、全体を覆ってください。',p,[5,6],effect,90)
 const color=(number=1,polish=false)=>step('paint',number+'層目のカラー','平筆を根元近くから先端へ。中央、左、右を少しずつ重ねます。全面塗りも使えます。',[10,polish?11:13],polish?[6]:[5,6])
 const base=()=>[clear('ベースジェル',[13]),light('ベースを硬化')]
@@ -52,14 +52,12 @@ function removal(v){
 const artRefs=[[40],[40,42],[40],[40,42],[60],[59],[40,48],[45,47],[47],[46],[49],[48],[41],[59],[42],[42],[44],[58],[43],[51],[54,53],[51],[52],[50],[41,42],[41],[54,56],[55],[48],[53],[53],[65],[62,63],[64],[75],[70],[76],[76],[76],[76],[71,72],[74],[68,69,77],[52,65]]
 export function route(c,v=0,art=1){
  if(!Number.isInteger(c)||c<3||c>17||!Number.isInteger(v)||v<0||v>=(options[c]?.length||1)||!arts[art]||!Number.isInteger(art)||art<1)throw Error('コースの条件を確認してください')
- const intake=check('施術前の確認','希望と使う材料を確認します。痛み・傷・異常、過去の反応があれば中止します。',[1],[1,3])
- const hygiene=check('衛生の確認','手指と作業面を整え、処理済みの器具と使い捨て用品を準備。使用済みの器具は分けます。',[2],[2])
- const r=[intake,hygiene]
+ const r=[]
  if(c===17)r.push(...removal(v))
  else {
  if(c===16)r.push(check('残せる層を選ぶ','密着した層と材料の適合を確認。浮きや亀裂を覆わないでください。',[78,79],[3,14]),rub('色を落として土台を残す','人工の色をなぞって減らします。密着した層は残します。',[78,79],[7,14],'fill',90))
  else if(c!==3)r.push(care())
- if(c===3)r.push(step('shape','自爪の形を整える','左右の高さを見比べ、自由縁の範囲で先端を調整します。',[4],[4]),v?check('ウォーターケア',methods[5][2],[5],[3]):care(),clean(),rub('保湿','爪周りの保湿を模型で表現します。表面に沿って指を動かします。',[89],[3],'oil'))
+ if(c===3)r.push(step('shape','自爪の形を整える','左右の高さを見比べ、自由縁の範囲で先端を調整します。',[4],[4]),care(!!v),clean(),rub('保湿','爪周りの保湿を模型で表現します。表面に沿って指を動かします。',[89],[3],'oil'))
  else r.push(clean())
  if(c===4)r.push(clear('ベースコート',[11]),dry(),color(1,true),dry(),color(2,true),check('輪郭を見直す',methods[12][2],[12],[6]),dry(),clear('トップコート',[11],'top'),dry())
  if(c>=5&&c<=7){
@@ -101,8 +99,20 @@ export function route(c,v=0,art=1){
  if(c===15)r.push(clear('専用液を塗る',[17]),powder(!!v),rub('余分な粉を払う','根元から先へ、余った粉を払います。',[17],[2],'dust'),clear('硬化促進剤',[17]),wait('材料の硬化','指定どおり硬化したら仕上げへ進みます。',[17]),clear('仕上げの専用液',[17],'top'),wait('仕上げを乾かす','製品指定の工程を確認します。',[17]))
  r.push(finishLook())
  }
- r.push(check('仕上げと次回の確認','違和感や引っ掛かりを確認。使用した材料と、次に外す方法を見直します。',[91],[3,13]))
- return r
+ // Keep technical notes available with the operation they describe.
+ const jobs=[]
+ let notes=[]
+ for(const st of r){
+  if(st.type==='check'){notes.push(st);continue}
+  if(notes.length){
+   st.p=[...new Set([...st.p,...notes.flatMap(t=>t.p)])]
+   st.risk=[...new Set([...st.risk,...notes.flatMap(t=>t.risk)])]
+   st.notes=notes.map(q=>q.help)
+   notes=[]
+  }
+  jobs.push(st)
+ }
+ return jobs
 }
 export const clone=s=>({...s,natural:s.natural?{...s.natural}:undefined})
 export const surfaceState=s=>s.cap?s:(s.natural??={cap:true,naturalBase:true,E:.6,j:2,col:0,art:0})
@@ -124,7 +134,7 @@ export function begin(c,v,art,src,target){
 }
 export function initStep(session){
  let s=session,st=s.steps[s.index]
- if(st.type==='fit'&&!s.draft.cap)s.draft={...s.draft,cap:true,layer:null,col:0,art:0,finish:0,rise:0,file:null}
+ if(st.type==='fit'&&!s.draft.cap)s.draft={...s.draft,cap:true,layer:null,parts:[],col:0,art:0,finish:0,rise:0,file:null}
  let a=surfaceState(s.draft)
  s.startForm=s.form
  s.u={done:false,seen:[],blocked:false,cover:0,changed:false,width:106,tilt:8,seat:0,peak:a.peak??48,rise:a.rise??24,length:s.draft.E,shape:s.draft.j,round:a.round??0}
@@ -137,8 +147,9 @@ export function advance(s){
  s.previous.push({draft:s.start,form:s.startForm,index:s.index})
  if(s.previous.length>3)s.previous.shift()
  if(st.type==='fit')s.form=st.kind
+ if(st.effect==='fill'||st.effect==='thin')surfaceState(s.draft).parts=[]
  if(st.type==='release'||st.type==='seat'&&s.form!=='upper')s.form=null
- if(st.effect==='off')s.draft={...s.draft,cap:false,natural:null,layer:null,file:null,rise:0,art:0,finish:0}
+ if(st.effect==='off')s.draft={...s.draft,cap:false,natural:null,parts:[],layer:null,file:null,rise:0,art:0,finish:0}
  s.index++;initStep(s);return 'next'
 }
 export function back(s){
@@ -148,4 +159,4 @@ export function back(s){
 }
 
 // Additional ways to perform the same task. They do not add mandatory steps.
-export const alternatives={2:[3],9:[8],19:[20],35:[34],40:[36,37],39:[38],11:[57],60:[61],62:[66,67],48:[73],89:[88]}
+export const alternatives={9:[8],19:[20],35:[34],40:[36,37],39:[38],11:[57],60:[61],62:[66,67],48:[73],89:[88]}

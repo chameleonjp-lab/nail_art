@@ -12,7 +12,8 @@ function stipple(c,n,colors,r=3){
 function target(e,y){
  const a=panel(128,224),c=a.getContext('2d');c.scale(.25,.25)
  c.fillStyle='#fff'
- if(e==='patch'||e==='patchPowder')c.fillRect(80,365,352,132)
+ if(e==='root')c.fillRect(0,765,512,131)
+ else if(e==='patch'||e==='patchPowder')c.fillRect(80,365,352,132)
  else if(e==='seam')c.fillRect(0,y-60,512,95)
  else if(e==='extend')c.fillRect(0,0,512,y)
  else if(e==='tipPowder'){c.beginPath();c.moveTo(0,0);c.lineTo(0,205);c.quadraticCurveTo(256,6,512,205);c.lineTo(512,0);c.fill()}
@@ -31,14 +32,17 @@ function areaOf(a,mini){
  for(let k=3;k<bytes.length;k+=4)n+=bytes[k]
  return n
 }
-const radii={dust:85,wipe:90,oil:95,base:80,top:82,matte:82,thin:71,fill:69,patch:54,patchPowder:54,powder:100,tipPowder:68,extend:72,off:82,seam:53}
+export const radii={root:48,dust:85,wipe:90,oil:95,base:80,top:82,matte:82,thin:71,fill:69,patch:54,patchPowder:54,powder:100,tipPowder:68,extend:72,off:82,seam:53}
 export function makePass(effect,image,state,dim,ink){
  const e=effect,a=panel(),b=panel(),c=a.getContext('2d'),d=b.getContext('2d'),mini=panel(32,56)
  const y=Math.min(760,Math.round(896*(state.E+1.55)/(dim.L+state.E)))
  const goal=target(e,y),total=areaOf(goal,mini),mask=panel(128,224),overlay=panel(),out=panel()
  const m=mask.getContext('2d'),o=overlay.getContext('2d'),view=out.getContext('2d')
  c.drawImage(image,0,0);d.drawImage(image,0,0)
- if(e==='dust')stipple(c,670,['#fff8ebac','#fffbe4d4','#77485882'],4)
+ if(e==='root'){
+  c.fillStyle='#ffe5d9aa';c.fillRect(0,765,512,131)
+  for(let i=0;i<50;i++){c.fillStyle='#bb897a44';c.fillRect(i*10,805+9*Math.sin(i*.57),7,90)}
+ }else if(e==='dust')stipple(c,670,['#fff8ebac','#fffbe4d4','#77485882'],4)
  else if(e==='patch'||e==='patchPowder'){
   c.strokeStyle='#97465d';c.lineWidth=5;c.beginPath();c.moveTo(87,420);c.lineTo(201,447);c.lineTo(262,420);c.lineTo(356,451);c.lineTo(431,437);c.stroke()
   d.fillStyle='#f8decc77';d.fillRect(0,0,512,896)
@@ -70,6 +74,14 @@ export function makePass(effect,image,state,dim,ink){
   o.globalCompositeOperation='destination-in';o.drawImage(full?goal:mask,0,0,512,896);o.globalCompositeOperation='source-over'
   view.drawImage(overlay,0,0);return out
  }
+ function coverTexels(keys){
+  const data=m.getImageData(0,0,128,224)
+  for(const k of keys){
+   const j=((k>>9)*128+((k&255)>>1))*4
+   data.data[j]=data.data[j+1]=data.data[j+2]=data.data[j+3]=255
+  }
+  m.putImageData(data,0,0);m.save();m.globalCompositeOperation='destination-in';m.drawImage(goal,0,0);m.restore()
+ }
  function line(x,y,x0=x,y0=y){
   m.save();m.scale(.25,.25);m.lineCap='round';m.lineWidth=radii[e]*2;m.strokeStyle='#fff'
   m.beginPath();m.moveTo(x0,y0);m.lineTo(x+.01,y+.01);m.stroke()
@@ -88,7 +100,7 @@ export function makePass(effect,image,state,dim,ink){
   }
   return result
  }
- return {paint,line,finish,full(){m.drawImage(goal,0,0)},save(){let pre=panel(128,224);pre.getContext('2d').drawImage(mask,0,0);return pre},
+ return {paint,line,coverTexels,finish,full(){m.drawImage(goal,0,0)},save(){let pre=panel(128,224);pre.getContext('2d').drawImage(mask,0,0);return pre},
   undo(pre){m.clearRect(0,0,512,896);m.drawImage(pre,0,0)},coverage:()=>Math.min(100,Math.round(100*areaOf(mask,mini)/total)),radius:radii[e]}
 }
 export function frenchLimit(x){return 171-322*x*(1-x)}
