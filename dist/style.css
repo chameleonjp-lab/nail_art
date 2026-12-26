@@ -82,3 +82,10 @@ h1{font-size:1.1rem}#fingers{margin:6px 0 10px}section,#lesson{margin-top:13px;p
 .compare button{padding:6px 8px;font-size:13px}
 #studio .line button{min-height:40px}
 @media(max-width:370px){.file,.mixbody small{font-size:11px}.file{padding:6px 4px}.compare{padding:4px 7px}.pair figure{font-size:12px}.mixbody .line{font-size:12px}#recipe{font-size:12px}.goal #exact{width:100%}}
+
+#gel{margin:8px 0;border-block:1px solid var(--line);padding:8px 0}
+#gel summary{cursor:pointer;font-size:13px;font-weight:600;padding:5px 0}
+#film,#diff{font:11px system-ui;color:#86516a}
+#gel select,#area{border:1px solid var(--line);background:#fff8f8;color:inherit;border-radius:9px;padding:7px;font:12px system-ui}
+#shot[hidden]{display:none}
+#photoMsg{min-width:0;overflow-wrap:anywhere}

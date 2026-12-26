@@ -1,27 +1,21 @@
+import {pigment,mix,search,error,robust} from './pigment.mjs'
 import {surface} from './forms.mjs'
 const $=id=>document.getElementById(id),clamp=n=>Math.min(255,Math.max(0,Math.round(n)))
 const hex=a=>'#'+a.map(n=>clamp(n).toString(16).padStart(2,'0')).join('')
 const rgb=c=>c.match(/../g) && c.slice(1).match(/../g).map(x=>parseInt(x,16))
-const blend=(a,b,t)=>a.map((x,i)=>x+(b[i]-x)*t)
 const palette=['#ffffff','#f9ece4','#ebc3ad','#ca9880','#956a54','#624135','#402532','#18121e','#000000','#fcdce3','#d78d91','#a93558']
 for(let h of [354,13,32,49,85,142,171,198,220,257,287,326]){
  for(let [s,l] of [[.65,.91],[.52,.78],[.37,.62],[.73,.64],[.85,.49],[.62,.37],[.46,.22]]){
  let f=n=>{let k=(n+h/30)%12;return 255*(l-s*Math.min(l,1-l)*Math.max(-1,Math.min(k-3,9-k,1)))}
  palette.push(hex([f(0),f(8),f(4)]))
  }}
-const swatches=palette.map(rgb)
+export const swatches=palette.map(c=>pigment(rgb(c)))
 export function closest(c){
- let goal=rgb(c),best=Infinity,found
- for(let i=0;i<96;i++)for(let j=i+1;j<96;j++){
-  const a=swatches[i],b=swatches[j],d=b.map((x,k)=>x-a[k]),dot=v=>v.reduce((s,x,k)=>s+x*d[k],0)
-  let t=Math.max(0,Math.min(100,Math.round(100*dot(goal.map((x,k)=>x-a[k]))/(dot(d)||1))))
-  let loss=blend(a,b,t/100).reduce((s,x,k)=>s+(x-goal[k])**2,0)
-  if(loss<best){best=loss;found=[palette[i],palette[j],t]}
- }
- return found
+ let [i,j,t]=search(swatches,rgb(c))
+ return [palette[i],palette[j],t]
 }
 export function mixer(open,apply){
- const dlg=$('mix')
+ const dlg=$('mix');dlg.onclose=()=>$('removePhoto').click()
  let inp=0,original,model,style,result,target,revision=0
  function sample(el,col){
   let c=el.getContext('2d'),p=model,s=style,j=s.j,E=s.E
@@ -38,8 +32,9 @@ export function mixer(open,apply){
  }
  const a=$('aMix'),b=$('bMix'),t=$('ratio')
  function paint(){
-  result=hex(blend(rgb(a.value),rgb(b.value),t.value/100))
+  result=hex(mix(pigment(rgb(a.value)),pigment(rgb(b.value)),t.value/100))
   $('recipe').textContent=a.value+' × '+(100-t.value)+'%  ＋  '+b.value+' × '+t.value+'%'
+  $('diff').textContent='目標との色差（目安） '+(Math.sqrt(error(rgb(result),rgb(target)))/3).toFixed(1)+' / 255'
   $('newHex').textContent=result;sample($('after'),result)
   $('pickA').classList.toggle('on',!inp);$('pickB').classList.toggle('on',!!inp)
   for(let btn of $('tray').children)btn.classList.toggle('chosen',btn.title===(inp?b:a).value)
@@ -58,13 +53,26 @@ export function mixer(open,apply){
  let shot=$('shot'),ctx=shot.getContext('2d',{willReadFrequently:true})
  $('photo').onchange=async e=>{
   let file=e.target.files[0];if(!file)return
+  e.target.value='';shot.hidden=true;shot.width=1;++revision
+  if(!/^image\/(png|jpeg|webp|avif|heic|heif|gif)$/i.test(file.type)||file.size>24000000){$('photoMsg').textContent='24MB以下の写真を選んでください';return}
   const src=URL.createObjectURL(file),img=new Image(),n=++revision
   try{img.src=src;await img.decode();if(n!==revision)return
    let scale=Math.min(1,1100/Math.max(img.width,img.height));shot.width=Math.max(1,Math.round(img.width*scale));shot.height=Math.max(1,Math.round(img.height*scale))
    ctx.drawImage(img,0,0,shot.width,shot.height);shot.hidden=false;$('photoMsg').textContent='写真をタップして目標色を選択'
-  }catch{$('photoMsg').textContent='この写真は読み込めませんでした'}finally{URL.revokeObjectURL(src);e.target.value=''}
+  }catch{if(n===revision)$('photoMsg').textContent='この写真は読み込めませんでした'}finally{URL.revokeObjectURL(src)}
  }
- shot.onclick=e=>{let r=shot.getBoundingClientRect(),x=Math.min(shot.width-1,Math.floor((e.clientX-r.left)*shot.width/r.width)),y=Math.min(shot.height-1,Math.floor((e.clientY-r.top)*shot.height/r.height));goal(hex([...ctx.getImageData(x,y,1,1).data].slice(0,3)));auto()}
+ shot.onclick=e=>{
+  let r=shot.getBoundingClientRect()
+  if(!r.width||!r.height)return
+  let pos=(v,w)=>Math.max(0,Math.min(w-1,Math.floor(v*w)))
+  let x=pos((e.clientX-r.left)/r.width,shot.width),y=pos((e.clientY-r.top)/r.height,shot.height)
+  let d=+$('area').value,l=Math.max(0,x-d),u=Math.max(0,y-d)
+  if(ctx.getImageData(x,y,1,1).data[3]<240){$('photoMsg').textContent='透明な場所は避けてください';return}
+  let hit=robust(ctx.getImageData(l,u,Math.min(shot.width,x+d+1)-l,Math.min(shot.height,y+d+1)-u).data)
+  if(!hit)return
+  goal(hex(hit.color));auto()
+  $('photoMsg').textContent=target+(hit.noisy?' 色むらあり。反射や境界を避けてください':' を選択')
+ }
  $('removePhoto').onclick=()=>{++revision;shot.hidden=true;shot.width=1;$('photoMsg').textContent='写真は端末内で処理します'}
  return ()=>{[original,model,style]=open();inp=0;a.value=original;b.value='#ffffff';t.value=0;goal(original);$('oldHex').textContent=original;sample($('before'),original);paint();dlg.showModal();dlg.scrollTop=0}
 }
